@@ -68,3 +68,4 @@ records are indexed in [project-template/](project-template/README.md).
 | ADR | Decision | Status |
 | --- | --- | --- |
 | [1000](1000-the-handbook-is-written-for-programmers-who-know-6502-assembly.md) | The handbook is written for programmers who know 6502 assembly, and for the coding agents they work with | Accepted |
+| [1001](1001-the-handbook-is-laid-out-by-topic-each-article-beside-its-snippets-and-tests.md) | The handbook is laid out in eleven topic folders at the root, each article a folder of its own beside its snippets and their tests | Accepted |
