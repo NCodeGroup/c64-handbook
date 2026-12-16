@@ -71,3 +71,4 @@ records are indexed in [project-template/](project-template/README.md).
 | [1001](1001-the-handbook-is-laid-out-by-topic-each-article-beside-its-snippets-and-tests.md) | The handbook is laid out in eleven topic folders at the root, each article a folder of its own beside its snippets and their tests | Accepted |
 | [1002](1002-each-articles-front-matter-states-its-chips-video-standard-cycles-and-verification.md) | Each article opens with YAML front matter naming its chips and revisions, PAL or NTSC, its cycle counts and what verified it | Accepted |
 | [1003](1003-code-is-mit-and-text-is-cc-by-4-0.md) | The handbook's code is MIT, as LICENSE.txt grants, and its articles' text is CC BY 4.0, told apart by where a file is | Accepted |
+| [1004](1004-the-handbooks-text-and-code-are-written-for-it.md) | Every text and snippet is written for the handbook: a source is explained in its own words, linked and credited, and nothing comes from a Commodore ROM | Accepted |
