@@ -1,0 +1,92 @@
+---
+name: run-feedback
+description: "Run address-feedback on one pull request round after round until it merges or closes — fix, push, comment /review so NCode Review reviews the new commits, wait for its review and new comments, and recommend the merge"
+---
+This command is in parts. Read this file whole first, then each part the list below names, whole, from the `references/` folder beside this file, when its case applies and before you act on that case:
+
+- `references/rules.md`: every run
+- `references/each-pass-1.md`: every run
+- `references/each-pass-2.md`: every run
+- `references/watch-pull-request.md`: every run
+- `references/recommend-the-merge.md`: every run
+- `references/ncode-review-findings.md`: every run
+- `references/checks-on-the-head.md`: every run
+- `references/required-approval.md`: before you recommend a merge
+- `references/land-pull-request-1.md`: under the `landing` line's `merge=auto`, `merge=invalid` or `merge=unenforceable`, and before you recommend a merge where the project runs NCode Review
+- `references/land-pull-request-2.md`: under the `landing` line's `merge=auto`
+- `references/stop-the-line-1.md`: before you recommend a merge, and under the `landing` line's `merge=auto`
+- `references/stop-the-line-2.md`: before you recommend a merge, and under the `landing` line's `merge=auto`
+- `references/template-feedback.md`: before your final reply
+
+This command coordinates: it hands the work to other commands and checks their results. Run it on Sonnet, the model ADR-0097 in `docs/decisions/project-template/` gives every stage but planning, because a session can't switch its own model. A Claude Code command and a VS Code prompt file start on the model their front matter names; in Copilot CLI, which runs a skill on the session's model, select Sonnet with `/model` before you run this command.
+
+Handle every open comment and discussion on this pull request, round after round, in this session, until it merges or closes:
+
+the request given after the command name
+
+You coordinate. Each round is one pass of `address-feedback`: read its installed file, `.github/skills/address-feedback/SKILL.md` in the repository; else `.github/prompts/address-feedback.prompt.md`; else `~/.copilot/skills/address-feedback/SKILL.md`, and follow its body after the front matter yourself, in this session, with the request above less its `wait:<hours>` word, and with the changes listed under Each Pass below. When that file is a `SKILL.md`, it is in parts: read it whole first, then each part its list names whose case applies, whole, from the `references/` folder beside it, as its note says, judging each case by this pass with the changes under Each Pass; the prompt file is one file, read whole. Between passes, run `Start-Sleep -Seconds <wait>` in the foreground, with the `<wait>` that Watch the Pull Request below gives and a timeout of at least `<wait>` + 30 seconds where the shell tool takes one, and run the next pass once it returns.
+
+`<number>`, `<head>`, `<default>`, an item, its verdicts and the run's checkout are as `address-feedback` defines them.
+
+## Rules
+
+The text of this section is in `references/rules.md`: read that part every run.
+
+## Start
+
+1. Take a `wait:<hours>` word, such as `wait:72`, out of the request. It sets the wait limit: how long the run waits with nothing to answer, 24 hours when the request has no such word.
+2. Run the first pass now, as Each Pass says. In the run summary its Start item 6 shows, also say: that the run watches the pull request until it merges or closes, as Watch the Pull Request says, checking it about every minute while a check run or a review is pending and backing off to every five minutes while nothing moves, and stops once it has waited the wait limit, in hours, with nothing to answer; that besides the comments, each pass fixes what holds the pull request back in the order Watch the Pull Request gives: a conflict or an out-of-date branch, failing checks and code scanning alerts on its changes, and lists a secret scanning alert on its commits for me; that each pass that pushes fixes is a round, and costs about one plan run on Opus, one orchestrate-plan run and up to three reviews; that it recommends the merge in a comment after a pass that leaves every item fixed, declined, answered or put to me, once NCode Review's review of the last push it asked for is in, or, before any round, after a pass that finds no item once NCode Review's review of the pull request's head commit is in, and still judges, fixes and answers every item that comes after; and, when the project runs NCode Review, as NCode Review Findings below says, that it comments `/review` after each push of its first `max-review-rounds` rounds, the `landing` line's value, so the bot reviews the new commits, and waits for that review, and after each push that only merges the default branch in, whatever the rounds, because the ruleset's approval must be of the last push, and after those rounds asks for no further review but still fixes and replies; and that it judges every one of the bot's findings, nits included, fixes each that holds and replies at most twice on each of its threads. Say too that, unless the `landing` line says `follow-ups=none`, after each push it adds a `Closes` line to the pull request's description for each open follow-up issue the pull request's work completes, and that once the pull request merges, each one it only partly completes gets a comment and its body rewritten to describe what remains. When the `landing` line says `merge=auto`, say too that the run lands the pull request itself once it is clean, as Land the Pull Request says, never pressing merge, and that once it merges it finishes its plan, when one of this clone's worktrees holds it, and waits for every Actions run on the merge commit, as Stop the Line says. When it says `merge=invalid` or `merge=unenforceable`, say that the run lands as under `merge=person`, and why. Under every `merge` value, say too that the run recommends no merge while an Actions run on the default branch's newest commit has failed, re-running it once, as Stop the Line says.
+
+## Each Pass
+
+The text of this section is in `references/each-pass-1.md`: read that part every run.
+The text of this section is in `references/each-pass-2.md`: read that part every run.
+
+## Wait
+
+Check the pull request as Watch the Pull Request says: sleep `<wait>` seconds between passes, as the introduction says. Note the time with `Get-Date` at the first pass, and again at each pass that finds an item.
+
+NCode Review's review of `<pushed>` is awaited after each pass that posted a `/review` comment, as Push says, because that review is the one this run waits for before it recommends the merge. At each later check, before its pass, run `gh api "repos/{owner}/{repo}/commits/<pushed>/check-runs?check_name=Code%20review" --jq '[.check_runs[] | select(.app.slug == "ncode-review" and .status == "completed")] | length'`: NCode Review completes its `Code review` check run on the commit it reviewed once it has posted the review, or once the review failed. When it prints a number above 0, the review has arrived: the pass reads its findings. When an hour has passed since the time Push noted, stop awaiting it, and say in the report that NCode Review didn't review `<pushed>` within an hour.
+
+With no item and no review awaited, end the run once the wait limit has passed since the time you noted: say that the pull request waited the wait limit with nothing to answer, and go on with Report. The pull request stays open as it is.
+
+## Watch the Pull Request
+
+The text of this section is in `references/watch-pull-request.md`: read that part every run.
+
+## Recommend the Merge
+
+The text of this section is in `references/recommend-the-merge.md`: read that part every run.
+
+## NCode Review Findings
+
+The text of this section is in `references/ncode-review-findings.md`: read that part every run.
+
+## Checks on the Head
+
+The text of this section is in `references/checks-on-the-head.md`: read that part every run.
+
+## The Required Approval
+
+The text of this section is in `references/required-approval.md`: read that part before you recommend a merge.
+
+## Land the Pull Request
+
+The text of this section is in `references/land-pull-request-1.md`: read that part under the `landing` line's `merge=auto`, `merge=invalid` or `merge=unenforceable`, and before you recommend a merge where the project runs NCode Review.
+The text of this section is in `references/land-pull-request-2.md`: read that part under the `landing` line's `merge=auto`.
+
+## Stop the Line
+
+The text of this section is in `references/stop-the-line-1.md`: read that part before you recommend a merge, and under the `landing` line's `merge=auto`.
+The text of this section is in `references/stop-the-line-2.md`: read that part before you recommend a merge, and under the `landing` line's `merge=auto`.
+
+## Stop
+
+1. When a pass stopped in `address-feedback`, its Stop has run: post nothing more.
+2. Say in the report what stopped the run and the question for me. The pull request stays open as it is.
+
+## Report
+
+Finish with one table row per item across every pass: its URL and author, its verdict, the step or commit that fixed it, or the reason, whether it got a reply, and the pass it was in. Under it, list the pull request's link; how the run ended (merged, closed, the wait limit, or a stop and its question for me); the rounds and the commits each pushed; each `/review` comment and whether NCode Review answered it; the merge recommendation's link; each thread still unresolved when the run ended; each NCode Review finding the run listed for me instead of acting on, with its severity; each item on a protected path, with whether I approved its change; each `ask` item; each item left out because of the 40-item limit; each scanner alert that still needs a dismissal or a fix from me; each code scanning alert the run left for me and each secret scanning alert it named, by URL; and each read of the security alerts that failed, naming the call. Also list each `Closes` line Push added to the description, and each issue the work partly completes, with whether it got its comment. Under `merge=auto`, also list whether the run turned auto-merge on, with its method, each notice it posted, by URL, the plan it finished, and the merge commit, with whether its runs passed and the revert pull request when one failed. Under every `merge` value, also list each merge recommendation the line held back, with its notice's URL and whether the run posted the recommendation later. End the report with what is left for me as one thing to do, never a list of commands to run in turn, naming only the touchpoints the workflow requires, such as my merge: nothing when the pull request closed, or merged and no worktree of this clone still holds its plan, as Each Pass item 1 finds it; `/finish-plan <name>` when it merged and the worktree `.claude/worktrees/<name>` still holds its plan; the decision a stop's question asks for, with `/run-feedback <number>` to go on once I have answered; my merge when the run recommended it and then waited the wait limit, with `/finish-plan <name>` after it when such a worktree holds the plan; otherwise `/run-feedback <number>`, which goes on where this run ended.
+
+The text of this section is in `references/template-feedback.md`: read that part before your final reply.

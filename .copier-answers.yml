@@ -1,0 +1,19 @@
+# Written by Copier; never edit by hand. Change an answer with .template\Update-Project.ps1 -Data.
+_commit: v0.211.0
+_src_path: https://github.com/NCodeGroup/project-template.git
+author_name: NCode Group
+build_command: ''
+code_review: true
+conduct_contact: marcin.polewski@gmail.com
+contributions: maintainers
+file_headers: true
+license: MIT
+project_description: Guides, techniques, gotchas and verified snippets for programming
+    the Commodore 64
+project_name: C64 Handbook
+stack: other
+test_command: ''
+uses_node: true
+workflow_tools:
+- claude
+- copilot
