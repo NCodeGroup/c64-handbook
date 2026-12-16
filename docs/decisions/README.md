@@ -73,3 +73,4 @@ records are indexed in [project-template/](project-template/README.md).
 | [1003](1003-code-is-mit-and-text-is-cc-by-4-0.md) | The handbook's code is MIT, as LICENSE.txt grants, and its articles' text is CC BY 4.0, told apart by where a file is | Accepted |
 | [1004](1004-the-handbooks-text-and-code-are-written-for-it.md) | Every text and snippet is written for the handbook: a source is explained in its own words, linked and credited, and nothing comes from a Commodore ROM | Accepted |
 | [1005](1005-ncodes-c64-repositories-are-named-c64-thing.md) | NCode's Commodore 64 repositories are named `c64-<thing>`, and content gets a repository of its own only when it is a whole program, ships releases, is shared or needs another licence | Accepted |
+| [1006](1006-the-handbook-links-ncode-c64s-references-and-never-copies-them.md) | NCodeGroup/c64's docs/references/ stays the emulator's: the handbook links its pages and never copies them | Accepted |
