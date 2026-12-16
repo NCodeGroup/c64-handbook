@@ -67,3 +67,11 @@ records are indexed in [project-template/](project-template/README.md).
 
 | ADR | Decision | Status |
 | --- | --- | --- |
+| [1000](1000-the-handbook-is-written-for-programmers-who-know-6502-assembly.md) | The handbook is written for programmers who know 6502 assembly, and for the coding agents they work with | Accepted |
+| [1001](1001-the-handbook-is-laid-out-by-topic-each-article-beside-its-snippets-and-tests.md) | The handbook is laid out in eleven topic folders at the root, each article a folder of its own beside its snippets and their tests | Accepted |
+| [1002](1002-each-articles-front-matter-states-its-chips-video-standard-cycles-and-verification.md) | Each article opens with YAML front matter naming its chips and revisions, PAL or NTSC, its cycle counts and what verified it | Accepted |
+| [1003](1003-code-is-mit-and-text-is-cc-by-4-0.md) | The handbook's code is MIT, as LICENSE.txt grants, and its articles' text is CC BY 4.0, told apart by where a file is | Accepted |
+| [1004](1004-the-handbooks-text-and-code-are-written-for-it.md) | Every text and snippet is written for the handbook: a source is explained in its own words, linked and credited, and nothing comes from a Commodore ROM | Accepted |
+| [1005](1005-ncodes-c64-repositories-are-named-c64-thing.md) | NCode's Commodore 64 repositories are named `c64-<thing>`, and content gets a repository of its own only when it is a whole program, ships releases, is shared or needs another licence | Accepted |
+| [1006](1006-the-handbook-links-ncode-c64s-references-and-never-copies-them.md) | NCodeGroup/c64's docs/references/ stays the emulator's: the handbook links its pages and never copies them | Accepted |
+| [1007](1007-each-story-adds-one-article-with-its-snippets-and-tests.md) | A story adds one article with its snippets and tests, or one teardown, tool, catalogue change or the skills, and its pull request shows each snippet verified | Accepted |

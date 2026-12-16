@@ -10,6 +10,14 @@ Guides, techniques, gotchas and verified snippets for programming the Commodore 
 
 This repository is public for transparency and doesn't take outside contributions, as [CONTRIBUTING.md](CONTRIBUTING.md) says.
 
+## What It Covers
+
+C64 Handbook is guides, techniques, gotchas, tools and teardowns of demos for programming the Commodore 64, for games, demos, applications, music and sound, graphics, sprites, I/O and speed. It is written for programmers who know 6502 assembly, and for the coding agents they work with. It holds snippets and references, never whole programs: each article sits beside its snippets, and every snippet is written for the handbook and verified in CI by assembling it with 64tass and running it headless on NCode C64, with the tool [#4](https://github.com/NCodeGroup/c64-handbook/issues/4) plans. [docs/designs/handbook.md](docs/designs/handbook.md) is the handbook's design, and links each decision record it builds on.
+
+## Provenance
+
+The handbook's text and code are written for it. A source is explained in the handbook's own words, linked and credited, also one that states no licence, such as Linus Åkesson's (lft's) write-ups and videos of his productions, and a production's technique is reproduced by a snippet written from scratch, never from the production's code. Nothing comes from a Commodore ROM image, listing or disassembly ([ADR-1004](docs/decisions/1004-the-handbooks-text-and-code-are-written-for-it.md)).
+
 ## Development
 
 The quickest way to start is the dev container: open the repository in a GitHub Codespace, or in VS Code with the Dev Containers extension, and [.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) installs PowerShell 7 and Node.js, so the commands below run as they are. [CONTRIBUTING.md](CONTRIBUTING.md) says what to install without it.
@@ -48,8 +56,8 @@ The workflow files come from a Copier template, which owns them: never edit `.te
 - [docs/decisions/](docs/decisions/README.md): the decisions behind the design, the project's and the template's.
 - [docs/replies.md](docs/replies.md): the replies the maintainers post to people outside the project.
 - `CHANGELOG.md`: in the Keep a Changelog format, what the product does until its first stable release, while `AGENTS.md`'s Landing section says `pre-release: untracked`, and what changed in each release from then on. The first plan creates it.
-- [LICENSE.txt](LICENSE.txt): the license.
+- [LICENSE.txt](LICENSE.txt): the MIT License, which covers the code; [License](#license) says which files are text under CC BY 4.0.
 
 ## License
 
-C64 Handbook is licensed under the [MIT License](LICENSE.txt).
+C64 Handbook's code is licensed under the [MIT License](LICENSE.txt), and its text under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), whose [legal code](https://creativecommons.org/licenses/by/4.0/legalcode.en) holds its terms. A Markdown file in one of the handbook's topic folders is text under CC BY 4.0, apart from its fenced code blocks; every snippet, test and tool, every fenced code block and every other file in the repository is under MIT ([ADR-1003](docs/decisions/1003-code-is-mit-and-text-is-cc-by-4-0.md)). To reuse the text, credit it as: From C64 Handbook by NCode Group, https://github.com/NCodeGroup/c64-handbook, licensed under CC BY 4.0.
