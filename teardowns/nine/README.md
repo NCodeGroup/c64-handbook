@@ -39,10 +39,10 @@ Timed code has to know how many cycles of a line it keeps, and the sprites that 
 - 5 cycles with one sprite: 3 of warning and 2 for the sprite's fetch;
 - 7 cycles with two adjacent sprites, such as 0 and 1: the warning once, then 2 for each sprite.
 
-The warning is there because the 6510 can't be stopped on the spot. It ignores RDY while it writes, and it makes at
-most 3 writes in a row, so the VIC-II pulls BA low 3 cycles before it needs the bus. Through those 3 cycles the CPU
-runs on as long as it writes, and it halts at its first read. Once it is halted the VIC-II keeps the bus for as
-long as it needs, so a second sprite straight after the first needs no warning of its own.
+The 6510 ignores RDY while it writes, and the most writes it makes in a row is 3, so the VIC-II pulls BA low 3 cycles
+before it needs the bus: that is the warning. Code that writes through those 3 cycles runs on, and its first read
+halts the CPU. A second sprite straight after the first finds the CPU halted already, so it needs no warning of its
+own, and the VIC-II keeps the bus until it is done with both.
 
 A write that falls in the warning is an exception to the counts above: the CPU makes it, and the halt comes only at
 the read after it. A loop timed to the cycle where sprite DMA starts has to allow for that, and the frame below has
@@ -50,12 +50,12 @@ a row where it happens.
 
 ## Neighbours that keep a sprite's timing
 
-The timing of a line stays the same when a sprite comes and goes only if both of its neighbours, the sprites
-numbered one lower and one higher, stay on. Take sprite 1, between 0 and 2. With 0 and 2 on, the VIC-II would have
-to hand the bus back after sprite 0's fetch and warn the CPU again 3 cycles before sprite 2's, and the gap between
-the two fetches is too short for that. So it keeps the bus through the slot sprite 1 would have used, and cycles 60
-and 61 go to the VIC-II whether sprite 1 is on or off. The warning and the three slots take 9 cycles of the line,
-and the CPU keeps 54 of its 63, wherever sprite 1 is.
+A sprite can come and go without changing the timing of a line only if both of its neighbours, the sprites numbered
+one lower and one higher, stay on. Take sprite 1, between 0 and 2. Its slot, cycles 60 and 61, lies between the
+fetches of sprites 0 and 2. With sprite 1 off, the VIC-II could hand the bus back there only to warn the CPU again 3
+cycles before sprite 2's fetch, and the slot is too short for that. So the VIC-II keeps the bus, and the CPU loses
+those two cycles with sprite 1 on and with it off. The warning and the three slots take 9 cycles of the line, and
+the CPU keeps 54 of its 63, wherever sprite 1 is.
 
 That sets the limits. Sprites 0 and 7 have a neighbour on one side only, so no pair of neighbours protects them.
 The most that can come and go is three sprites, such as 1, 3 and 5, with 0, 2, 4 and 6 staying on.
@@ -107,10 +107,10 @@ sprite's bit in `$D017`, the register that doubles a sprite's height, in cycle 1
 wouldn't be reloaded from the counter, and in cycle 16 the VIC-II loads the base with a mix of the old base and the
 counter instead.
 
-After the crunch the counter and its base are out of step. The counter goes on advancing by 3 a line, but it wraps
-around twice before the sprite ends, so the sprite's data is fetched three times over and the sprite is three times
-its height. The three passes read the same graphics, each a byte further on than the last, so Nine changes the
-sprite pointers while the sprites are drawn, as the next section says.
+That is all it takes to make the sprite three times as tall. After the crunch the counter and its base are out of
+step: the counter goes on advancing by 3 a line, but wraps around twice before the sprite ends, and the sprite's
+data is fetched three times over. Each pass reads the same graphics, a byte further on than the last, unless the
+sprite pointers change, so Nine changes them while the sprites are drawn, as the next section says.
 
 ## Every sprite pointer in one write to $D018
 
@@ -139,20 +139,21 @@ This technique is described from the write-up, and nothing here verifies it. Thr
 The 8565 is named here as the write-up names it. Nothing here is verified on it, since NCode C64's runner accepts
 the 6569 alone, so no snippet shows the delay or the dots.
 
-Nine already covers its background splits with the gaps in its sprite graphics, and the same gaps can hide the
-dots. They line up with the ghostbyte's characters, not with the CPU's cycles, and at seven of the eight scroll
-positions the dot and the late split fall inside them. At position 0 they fall just outside, so the split has to
-come one cycle earlier relative to the sprites. Moving all of the timed code a cycle earlier would not do: the mode
-switch that changes the ghostbyte at the first digit's left edge has to stay on its cycle. So Nine keeps a second
-version of the timed code for position 0, in which the split comes one cycle earlier relative to that mode switch.
+Nine keeps a second version of its timed code for scroll position 0, and the reason is where the dot falls. Nine
+hides the dots in the gaps of its sprite graphics, the gaps that already cover its splits. Those gaps line up with
+the ghostbyte's characters, not with the CPU's cycles. At seven of the eight scroll positions the late split and its
+dot fall inside a gap. At position 0 they fall just outside it, and only a split one cycle earlier relative to the
+sprites brings them back in. Starting all of the timed code a cycle earlier would also move the mode switch that
+changes the ghostbyte at the first digit's left edge, and that has to stay on its cycle. So the second version has
+the split one cycle earlier relative to that mode switch.
 
 ## Finding the VIC-II's revision
 
-This technique is described from the write-up, and nothing here verifies it. The revisions of the VIC-II differ by
-one cycle in how long their pixel pipeline delays, so Nine has to adjust its timing by a cycle on one of them. It
-finds out which revision it runs on when it starts, with sprite collision detection, and the write-up names no more
-of the method than that; neither does this teardown. Together with the adjustment for scroll position 0, it gives
-three versions of the timed code in all.
+This technique is described from the write-up, and nothing here verifies it. One revision of the VIC-II delays its
+pixels one cycle more than another in its pixel pipeline, so on one of them Nine adds a cycle of adjustment to its
+timing. At start-up it tells the revisions apart with sprite collision detection; the write-up says no more of the
+method than that, and neither does this teardown. With the adjustment for scroll position 0 counted in, the timed
+code comes in three versions.
 
 ## The ghostbyte and the invalid mode $70
 
@@ -167,10 +168,11 @@ Four facts about the VIC-II explain the ghostbyte:
   along each line, that byte is the ghostbyte.
 - The three invalid modes, ECM set with BMM or MCM, show black only.
 
-Nine writes `$70` to `$D011`, an invalid mode, where ECM, `$50`, might seem the choice. For the ghostbyte the two act
-alike, and the effect needs that. They differ at the left edge: at any scroll position but 0, XSCROLL opens a gap in
-front of the first ghostbyte, and the gap shows the background colour, which may by then be the first digit's colour.
-Under `$70` the whole window is black, the gap included, so the invalid mode hides it.
+ECM, `$50`, might seem the choice for the ghostbyte, and Nine writes the invalid mode `$70` to `$D011` instead. Both
+give the same ghostbyte, which the effect needs, so the choice rests on the window's left edge. At any scroll
+position but 0, XSCROLL starts the graphics late, and the pixels in front of the first ghostbyte show the background
+colour, which by then may be the first digit's colour. ECM leaves those pixels showing. Under `$70` the window is
+black from its first pixel, so Nine takes `$70`.
 
 [ghostbyte.asm](ghostbyte.asm) shows it. It writes `%11110000` to `$3FFF` and `%11001100` to `$39FF`, sets the
 background colour to white and the border colour to blue, and writes `$0C` to `$D016`: 40 columns and XSCROLL 4, so a
