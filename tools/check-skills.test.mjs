@@ -146,6 +146,55 @@ test('checkSkills names a skill without front matter, or whose front matter name
   ]);
 });
 
+test('checkSkills fails on a folder with nothing to check, and main exits 1', () => {
+  const problem = "no skills, and no article or catalogue that needs one: is this the handbook's root?";
+  assert.deepEqual(withHandbook({}, checkSkills), [problem]);
+  const lines = [];
+  assert.equal(withHandbook({}, (folder) => main([folder], (line) => lines.push(line))), 1);
+  assert.deepEqual(lines, [problem, 'Skills: 1 problem']);
+});
+
+test('checkSkills names a link to an existing file outside the root', () => {
+  const name = `check-skills-outside-${process.pid}.md`;
+  const links = [
+    '../../raster/README.md',
+    '../../raster/stable/README.md',
+    '../../raster/stable/a.asm',
+    '../../raster/stable/b.asm',
+    `../../../${name}`,
+  ];
+  const files = { ...COMPLETE, 'skills/raster/SKILL.md': skill('raster', links) };
+  const folder = handbook(files);
+  const outside = join(dirname(folder), name);
+  try {
+    writeFileSync(outside, 'Outside.\n');
+    assert.deepEqual(checkSkills(folder), [
+      `skills/raster/SKILL.md:12: link to a missing article or snippet: ../../../${name}`,
+    ]);
+  } finally {
+    rmSync(outside, { force: true });
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test('checkSkills accepts a link that starts with / and resolves inside the root, and names one that does not', () => {
+  const links = [
+    '/raster/README.md',
+    '../../raster/stable/README.md',
+    '../../raster/stable/a.asm',
+    '../../raster/stable/b.asm',
+    '/nowhere.md',
+  ];
+  const files = { ...COMPLETE, 'skills/raster/SKILL.md': skill('raster', links) };
+  assert.deepEqual(withHandbook(files, checkSkills), [
+    'skills/raster/SKILL.md:12: link to a missing article or snippet: /nowhere.md',
+  ]);
+});
+
+test('skillLinks keeps the path of a link with a malformed escape as written', () => {
+  assert.deepEqual(skillLinks('[x](100%.md)'), [{ line: 1, target: '100%.md', path: '100%.md' }]);
+});
+
 test('main exits 0 and says so', () => {
   const lines = [];
   assert.equal(withHandbook(COMPLETE, (folder) => main([folder], (line) => lines.push(line))), 0);

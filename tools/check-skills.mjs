@@ -150,6 +150,9 @@ export function checkSkills(root) {
         .filter((entry) => entry.isDirectory())
         .map((entry) => entry.name)
     : [];
+  if (required.size === 0 && folders.length === 0) {
+    return ["no skills, and no article or catalogue that needs one: is this the handbook's root?"];
+  }
   const names = [...new Set([...folders, ...required.keys()])].sort();
   for (const name of names) {
     const file = `skills/${name}/SKILL.md`;
