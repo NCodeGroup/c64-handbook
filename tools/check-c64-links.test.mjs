@@ -32,7 +32,12 @@ test('referenceLinks finds each link with its line and page', () => {
 });
 
 test('referenceLinks skips fenced code and inline code', () => {
-  const text = ['```text', `${REFERENCES}in-a-fence.md`, '```', `Link a page as \`${REFERENCES}<page>.md\`.`].join('\n');
+  const text = [
+    '```text',
+    `${REFERENCES}in-a-fence.md`,
+    '```',
+    `Link a page as \`${REFERENCES}<page>.md\`.`,
+  ].join('\n');
   assert.deepEqual(referenceLinks(text), []);
 });
 
@@ -46,7 +51,9 @@ test('referenceLinks leaves out links to other places', () => {
 });
 
 test('checkReferenceLinks names each link to a missing page', () => {
-  const folder = fixture({ 'article.md': `[ok](${REFERENCES}vic-ii-models.md)\n[gone](${REFERENCES}vic-ii-renamed.md)\n` });
+  const folder = fixture({
+    'article.md': `[ok](${REFERENCES}vic-ii-models.md)\n[gone](${REFERENCES}vic-ii-renamed.md)\n`,
+  });
   try {
     const file = join(folder, 'article.md');
     const links = findLinks([file]);
@@ -78,7 +85,11 @@ function fixtureRepository(names) {
 const MISSING = join(tmpdir(), `check-c64-links-missing-${process.pid}`);
 
 test('listPages lists the paths below docs/references/', () => {
-  const repository = fixtureRepository(['docs/references/vic-ii-models.md', 'docs/references/formats/crt.md', 'README.md']);
+  const repository = fixtureRepository([
+    'docs/references/vic-ii-models.md',
+    'docs/references/formats/crt.md',
+    'README.md',
+  ]);
   try {
     assert.deepEqual([...listPages(repository)].sort(), ['formats/crt.md', 'vic-ii-models.md']);
   } finally {
@@ -92,7 +103,9 @@ test('listPages throws when git fails', () => {
 
 test('main exits 1 and names each link to a missing page', () => {
   const repository = fixtureRepository(['docs/references/vic-ii-models.md']);
-  const folder = fixture({ 'article.md': `[ok](${REFERENCES}vic-ii-models.md)\n[gone](${REFERENCES}vic-ii-renamed.md)\n` });
+  const folder = fixture({
+    'article.md': `[ok](${REFERENCES}vic-ii-models.md)\n[gone](${REFERENCES}vic-ii-renamed.md)\n`,
+  });
   try {
     const file = join(folder, 'article.md');
     const lines = [];
@@ -121,7 +134,9 @@ test('main exits 0 when every page exists', () => {
 });
 
 test('main clones nothing when no file links a page', () => {
-  const folder = fixture({ 'article.md': '[The folder](https://github.com/NCodeGroup/c64/tree/HEAD/docs/references)\n' });
+  const folder = fixture({
+    'article.md': '[The folder](https://github.com/NCodeGroup/c64/tree/HEAD/docs/references)\n',
+  });
   try {
     const lines = [];
     assert.equal(main(['--repository', MISSING, join(folder, 'article.md')], (line) => lines.push(line)), 0);
