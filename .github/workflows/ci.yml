@@ -46,6 +46,9 @@ jobs:
       # Each source file starts with the copyright line and the SPDX license line (ADR-0027).
       - name: Check the file headers
         run: ./.template/Test-FileHeaders.ps1
+      # The project's test command, as AGENTS.md names it: the tests of the tools in tools/.
+      - name: Test
+        run: node --test tools/
 
   # Checks every Markdown file Git tracks outside a vendor/ folder, whose copies keep their source's links: each
   # relative link and heading anchor points to something that exists. The merge gate requires this job (the template's
