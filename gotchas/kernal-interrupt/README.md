@@ -7,11 +7,12 @@ verified: [ncode-c64]
 
 # The KERNAL's interrupt
 
-The KERNAL owns the CPU's interrupt: every IRQ goes through its code first, which keeps the clock, scans the keyboard
-and then runs whatever a program has put in its vector. A program that adds a raster interrupt of its own meets that
-routine twice if it forgets who else raises IRQ, and the clock, which counts the interrupts, runs twice as fast as it
-should. The snippets beside this article, [tick-on.asm](tick-on.asm) and [tick-off.asm](tick-off.asm), run on the 6569
-with NCode C64's Open ROMs, not Commodore's KERNAL, as
+The KERNAL owns the CPU's interrupt: every IRQ goes through its code first, which hands it on through a vector in RAM,
+and the routine that vector holds by default keeps the clock and scans the keyboard. A program that adds a raster
+interrupt of its own, and forgets that CIA 1's timer raises IRQ too, sends both interrupts to one routine that runs the
+KERNAL's for each, and the clock, which counts the interrupts, runs fast. The snippets beside this article,
+[tick-on.asm](tick-on.asm) and [tick-off.asm](tick-off.asm), run on the 6569 with NCode C64's Open ROMs, not
+Commodore's KERNAL, as
 [ADR-1008](../../docs/decisions/1008-snippets-are-verified-on-ncode-c64-against-a-frame-or-a-cycle-count.md) says; so
 what this article says of Commodore's KERNAL is the sources', not verified here, and only what the frames show is
 verified.
@@ -24,10 +25,10 @@ holds `$EA31`, the routine that counts the clock, scans the keyboard and the STO
 at `$EA81`, which pulls Y, X and A and returns with RTI. Clearing bit 0 of `$DC0E` stops it. These are C64-Wiki's
 account of Commodore's KERNAL, not verified here.
 
-CIA 1 drives it: its timer raises IRQ every 1/60 second, on PAL as on NTSC, not once a frame. The routine counts the
-clock in `$A0` to `$A2`, and `$A2` is the low byte. IRQ is taken only while the I flag is clear, and only between
-instructions, and while a latched bit of the VIC-II's `$D019` is enabled in `$D01A` the VIC-II holds IRQ low too, so a
-raster interrupt and the timer's reach the CPU through the same vector.
+CIA 1 drives it: by C64-Wiki's account, which is not verified here, its timer raises IRQ every 1/60 second, not once a
+frame. The routine counts the clock in `$A0` to `$A2`, and `$A2` is the low byte. IRQ is taken only while the I flag is
+clear, and only between instructions, and while a latched bit of the VIC-II's `$D019` is enabled in `$D01A` the VIC-II
+holds IRQ low too, so a raster interrupt and the timer's reach the CPU through the same vector.
 
 ## The trap: one routine for two interrupts
 
@@ -35,8 +36,8 @@ raster interrupt and the timer's reach the CPU through the same vector.
 reads the address in `$0314`, writes its own routine there, sets the raster interrupt for line 100 and enables it. It
 doesn't switch CIA 1's interrupts off, so its timer keeps raising IRQ. Both interrupts come to the one routine, which
 can't tell them apart: it acknowledges the VIC-II's interrupt and jumps to the KERNAL's routine, so the KERNAL's
-routine runs twice a frame, once for each. The clock, which should count one tick every 1/60 second, counts the raster
-interrupt's too.
+routine runs for each of them, once a frame on the raster interrupt and again on each timer interrupt. The clock, which
+should count one tick every 1/60 second, counts the raster interrupt's too.
 
 ## The fix: switch the tick off, then chain
 
@@ -82,8 +83,8 @@ working as above.
 ## Switching the KERNAL out
 
 With `$01` at `$35` the CPU sees RAM at `$E000` to `$FFFF`, so the IRQ vector at `$FFFE` is read from RAM, not from the
-KERNAL, and the KERNAL's interrupt doesn't run at all. A program that does this sets the vector in RAM first, with
-interrupts disabled, before it changes `$01`. The snippet in
+KERNAL, and the KERNAL's interrupt doesn't run at all. A program that does this disables interrupts, sets the vector in
+RAM and enables interrupts only once it is set. The snippet in
 [Stable raster interrupt](../../raster/stable-raster-interrupt/README.md) does so. The memory map is Giesel's, as the
 [`$01` and the VIC-II's banks](../processor-port-and-banks/README.md) article gives it, not verified here.
 
@@ -91,15 +92,16 @@ interrupts disabled, before it changes `$01`. The snippet in
 
 [tick-on.test.frame](tick-on.test.frame) and [tick-off.test.frame](tick-off.test.frame) each hold the last whole frame
 that NCode C64 drew: the first line gives the frame's width, height and first raster line, and each row after it is a
-raster line as runs of `<colour>*<pixels>`. The first line of both is `#ncode-c64-frame 384 284 16 104`. The 284 rows are
-lines 16 to 299, each 384 pixels. The border shows `$A2`, the clock's low byte, so a row's colour is the clock's value
-when the main loop wrote it, and the colour changes where the clock does, a few lines below line 100, since the main
-loop writes the colour only once the interrupt returns.
+raster line as runs of `<colour>*<pixels>`. The first line of both is `#ncode-c64-frame 384 284 16 104`. The 284 rows
+are lines 16 to 299, each 384 pixels. The border shows `$A2`, the clock's low byte, so a row's colour is the clock's
+value when the main loop wrote it, and the colour changes where the clock does, a few lines below line 100, since the
+main loop writes the colour only once the interrupt returns.
 
 In `tick-on.test.frame` the border is colour 8 down to line 103, colour 9 from line 104, and colour 10 (`a`) from line
 112, after 337 pixels. The clock moved twice in one frame: once on the raster interrupt, set for line 100, and again on
-CIA 1's timer, which doesn't keep to the frame. A trace of the run, which CI doesn't check, shows the same: the routine counts the
-clock on the timer's interrupt on a different line in each frame, and on the raster interrupt's in all of them.
+CIA 1's timer, which doesn't keep to the frame. A trace of the run, which CI doesn't check, shows the same: the routine
+counts the clock on the timer's interrupt on a different line in each frame, and on the raster interrupt's in all of
+them.
 
 In `tick-off.test.frame` it is colour 4 down to line 103 and colour 5 from line 104, after 17 pixels: the clock moved
 once, on the raster interrupt.

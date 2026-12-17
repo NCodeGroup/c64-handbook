@@ -2,9 +2,8 @@
 ; SPDX-License-Identifier: MIT
 
 ; The KERNAL's interrupt, chained from a raster interrupt with its own tick left on. The snippet is tick-off.asm without
-; the two lines that switch CIA 1's interrupts off, so the KERNAL's routine runs twice a frame: on the raster interrupt,
-; and again on CIA 1's timer, whose interrupts don't keep to the frame. The border shows $a2, the low byte of the
-; KERNAL's clock.
+; the two lines that switch CIA 1's interrupts off, so the KERNAL's routine runs for the raster interrupt and again for
+; CIA 1's timer, whose interrupts don't keep to the frame. The border shows $a2, the low byte of the KERNAL's clock.
 
         * = $c000
 
