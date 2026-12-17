@@ -126,6 +126,11 @@ export function listPages(repository = REPOSITORY, timeout = TIMEOUT) {
   }
 }
 
+// Returns the count and the noun, which is plural unless the count is one, such as "1 file" or "2 files".
+function counted(count, noun) {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`;
+}
+
 /**
  * Checks argv's files, or the Markdown files Git lists, and returns the exit code: 0 for no problem, 1 for a link to a
  * missing page, 2 when git fails, a file can't be read or an argument is wrong. "--repository <url or path>" names the
@@ -162,7 +167,7 @@ export function main(argv, log = console.log) {
     return 2;
   }
   if (links.length === 0) {
-    log(`NCode C64 reference links: ${files.length} files, no link into NCode C64's references`);
+    log(`NCode C64 reference links: ${counted(files.length, 'file')}, no link into NCode C64's references`);
     return 0;
   }
   let pages;
@@ -174,11 +179,12 @@ export function main(argv, log = console.log) {
   }
   const problems = checkReferenceLinks(links, pages);
   if (problems.length === 0) {
-    log(`NCode C64 reference links: ${links.length} links in ${files.length} files, every page exists`);
+    const found = `${counted(links.length, 'link')} in ${counted(files.length, 'file')}`;
+    log(`NCode C64 reference links: ${found}, every page exists`);
     return 0;
   }
   for (const problem of problems) log(problem);
-  log(`NCode C64 reference links: ${problems.length} broken links in ${files.length} files`);
+  log(`NCode C64 reference links: ${counted(problems.length, 'broken link')} in ${counted(files.length, 'file')}`);
   return 1;
 }
 

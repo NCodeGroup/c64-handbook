@@ -112,7 +112,7 @@ test('main exits 1 and names each link to a missing page', () => {
     assert.equal(main(['--repository', repository, file], (line) => lines.push(line)), 1);
     assert.deepEqual(lines, [
       `${file}:2: link to a missing NCode C64 reference: ${REFERENCES}vic-ii-renamed.md`,
-      'NCode C64 reference links: 1 broken links in 1 files',
+      'NCode C64 reference links: 1 broken link in 1 file',
     ]);
   } finally {
     rmSync(repository, { recursive: true, force: true, maxRetries: 3 });
@@ -126,7 +126,7 @@ test('main exits 0 when every page exists', () => {
   try {
     const lines = [];
     assert.equal(main(['--repository', repository, join(folder, 'article.md')], (line) => lines.push(line)), 0);
-    assert.deepEqual(lines, ['NCode C64 reference links: 1 links in 1 files, every page exists']);
+    assert.deepEqual(lines, ['NCode C64 reference links: 1 link in 1 file, every page exists']);
   } finally {
     rmSync(repository, { recursive: true, force: true, maxRetries: 3 });
     rmSync(folder, { recursive: true, force: true });
@@ -140,7 +140,7 @@ test('main clones nothing when no file links a page', () => {
   try {
     const lines = [];
     assert.equal(main(['--repository', MISSING, join(folder, 'article.md')], (line) => lines.push(line)), 0);
-    assert.deepEqual(lines, ["NCode C64 reference links: 1 files, no link into NCode C64's references"]);
+    assert.deepEqual(lines, ["NCode C64 reference links: 1 file, no link into NCode C64's references"]);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
@@ -189,5 +189,22 @@ test('listPages stops a git command that stalls', async () => {
     assert.throws(() => listPages(`git://127.0.0.1:${port}/c64.git`, 1000), { code: 'ETIMEDOUT' });
   } finally {
     server.kill();
+  }
+});
+
+test('main counts links and files in the plural above one', () => {
+  const repository = fixtureRepository(['docs/references/vic-ii-models.md', 'docs/references/cia-6526.md']);
+  const folder = fixture({
+    'one.md': `[ok](${REFERENCES}vic-ii-models.md)\n`,
+    'two.md': `[ok](${REFERENCES}cia-6526.md)\n`,
+  });
+  try {
+    const files = [join(folder, 'one.md'), join(folder, 'two.md')];
+    const lines = [];
+    assert.equal(main(['--repository', repository, ...files], (line) => lines.push(line)), 0);
+    assert.deepEqual(lines, ['NCode C64 reference links: 2 links in 2 files, every page exists']);
+  } finally {
+    rmSync(repository, { recursive: true, force: true, maxRetries: 3 });
+    rmSync(folder, { recursive: true, force: true });
   }
 });
