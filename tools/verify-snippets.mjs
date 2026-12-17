@@ -285,7 +285,14 @@ export function verifySnippet(snippet, { workDir, assemble, runTrace }) {
   const { folder, name } = snippet;
   const early = (message) => ({ failures: [`${snippet.label}: ${message}`], revisions: [] });
   const frameFile = join(folder, `${name}.test.frame`);
-  const expectedFrame = existsSync(frameFile) ? readFileSync(frameFile, 'utf8') : null;
+  let expectedFrame = null;
+  if (existsSync(frameFile)) {
+    try {
+      expectedFrame = readFileSync(frameFile, 'utf8');
+    } catch (error) {
+      return early(`${name}.test.frame can't be read: ${error.message}`);
+    }
+  }
   let expected;
   try {
     expected = expectedCycles(join(folder, `${name}.test.json`));
@@ -335,8 +342,12 @@ export function verifySnippet(snippet, { workDir, assemble, runTrace }) {
       continue;
     }
     if (expectedFrame !== null) {
-      const difference = compareFrames(expectedFrame, readFileSync(frame, 'utf8'));
-      if (difference !== '') failures.push(`${on}: the frame differs from ${name}.test.frame at ${difference}`);
+      try {
+        const difference = compareFrames(expectedFrame, readFileSync(frame, 'utf8'));
+        if (difference !== '') failures.push(`${on}: the frame differs from ${name}.test.frame at ${difference}`);
+      } catch (error) {
+        failures.push(`${on}: the run's frame can't be read: ${error.message}`);
+      }
     }
     if (expected !== null) {
       try {

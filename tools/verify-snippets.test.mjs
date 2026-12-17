@@ -217,6 +217,23 @@ test('verifySnippet fails a snippet without a test, without ncode-c64 or that do
   assert.match(verify(article(temporary(), { cycles: '"six"' }), fake).failures[0], /border\.test\.json must be/);
 });
 
+test('verifySnippet fails a snippet whose frame cannot be read, naming it', () => {
+  const folder = article(temporary());
+  rmSync(join(folder, 'border.test.frame'));
+  mkdirSync(join(folder, 'border.test.frame'));
+  const unreadable = verify(folder, fakes());
+  assert.equal(unreadable.failures.length, 1);
+  assert.match(unreadable.failures[0], /border\.asm: border\.test\.frame can't be read: /);
+  const fake = fakes();
+  const withoutFrame = FAKE_TRACE.split('\n')
+    .filter((line) => !line.includes("'--frame'"))
+    .join('\n');
+  writeFileSync(join(fake, 'tools', 'trace.mjs'), withoutFrame);
+  const missing = verify(article(temporary()), fake);
+  assert.equal(missing.failures.length, 1);
+  assert.match(missing.failures[0], /border\.asm on 6569: the run's frame can't be read: /);
+});
+
 const REPOSITORY = fileURLToPath(new URL('..', import.meta.url));
 const TOOL = fileURLToPath(new URL('./verify-snippets.mjs', import.meta.url));
 
