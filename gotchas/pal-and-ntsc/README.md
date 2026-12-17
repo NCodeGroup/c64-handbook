@@ -26,14 +26,16 @@ and a start that picks the right loop. What this article says of NTSC is the sou
 | 6569 | PAL | 312 | 63 | 19,656 | about 50.12 |
 | 6567R8 | NTSC | 263 | 65 | 17,095 | about 59.83 |
 | 6567R56A | NTSC, older | 262 | 64 | 16,768 | about 60.99 |
-| 8565 | PAL, as the 6569 | 312 | 63 | 19,656 | about 50.12 |
-| 8562 | NTSC, as the 6567R8 | 263 | 65 | 17,095 | about 59.83 |
+| 8565 | PAL, as the 6569 | 312 | 63 | 19,656 | not given |
+| 8562 | NTSC, as the 6567R8 | 263 | 65 | 17,095 | not given |
 
 The lines, the cycles a line and the CPU's clock, 985.248 kHz on PAL and 1022.7 kHz on NTSC, are Bauer's. A frame is a
 line's cycles times the lines, and the frames a second follow from the clock; those are worked out here. The handbook's
 [ADR-1002](../../docs/decisions/1002-each-articles-front-matter-states-its-chips-video-standard-cycles-and-verification.md)
-has the 8565 draw as the 6569 and the 8562 as the 6567R8, so their rows repeat those. Of these rows only the 6569's is
-run by the snippet; the others are not verified here. Lines are counted from 0, so the last line is 311, 262 and 261.
+has the 8565 draw as the 6569 and the 8562 as the 6567R8, so their lines and cycles a line repeat those, and a frame's
+cycles follow. No source read here gives the clock of a machine with an 8565 or an 8562, so their frames a second are
+left out. Of these rows only the 6569's is run by the snippet; the others are not verified here. Lines are counted from
+0, so the last line is 311, 262 and 261.
 
 ## What breaks when code timed for one runs on the other
 
