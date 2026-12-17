@@ -32,31 +32,33 @@ here verifies them.
 
 ## Sprite DMA and its three-cycle warning
 
-The pixels of a sprite are out of the CPU's reach. The VIC-II reads them from memory itself, a line at a time, and
-holds the bus while it does, so the CPU has to wait. Of the 63 cycles of a PAL line, 16 can be lost this way, and
-which of them are lost depends on which sprites are on.
+Timed code has to know how many cycles of a line it keeps, and the sprites that are on decide that. A PAL line has
+63 cycles, up to 16 of which the VIC-II can take for sprites. For code that only reads, a line costs:
 
-The VIC-II can't halt the 6510 on the spot. The 6510 ignores RDY while it writes, and it makes at most 3 writes in
-a row, so the VIC-II pulls BA low 3 cycles before it needs the bus. In those 3 cycles the CPU carries on with each
-write it reaches, and it halts at its first read. A sprite then takes 2 cycles of the bus, and the VIC-II can keep
-the bus for the sprites that follow without a second warning. Code that only reads loses 5 cycles of the line to
-one sprite, the 3 of the warning and the sprite's own 2, and 7 to two adjacent sprites, such as 0 and 1.
+- nothing with no sprite on;
+- 5 cycles with one sprite: 3 of warning and 2 for the sprite's fetch;
+- 7 cycles with two adjacent sprites, such as 0 and 1: the warning once, then 2 for each sprite.
 
-Timed code feels the warning in one case: a write that falls in it is still made, and the CPU halts only at the read
-after it, so code timed to the cycle that meets the start of sprite DMA has to treat a write there as a special
-case.
+The warning is there because the 6510 can't be stopped on the spot. It ignores RDY while it writes, and it makes at
+most 3 writes in a row, so the VIC-II pulls BA low 3 cycles before it needs the bus. Through those 3 cycles the CPU
+runs on as long as it writes, and it halts at its first read. Once it is halted the VIC-II keeps the bus for as
+long as it needs, so a second sprite straight after the first needs no warning of its own.
+
+A write that falls in the warning is an exception to the counts above: the CPU makes it, and the halt comes only at
+the read after it. A loop timed to the cycle where sprite DMA starts has to allow for that, and the frame below has
+a row where it happens.
 
 ## Neighbours that keep a sprite's timing
 
-As sprites move up and down the screen, the number of cycles the CPU keeps on a line changes, and timed code loses
-its place. A sprite with an always-on neighbour on each side avoids that. Take sprites 0 and 2 on: between their
-fetches the VIC-II would have to release the bus and warn again 3 cycles ahead, and a line has no room for that, so
-it keeps the bus through the slot of sprite 1. Cycles 60 and 61 are lost on every line where 0 and 2 are on, whether
-sprite 1 is on or not. The three sprites take 9 cycles of the line between them and leave the CPU 54, wherever
-sprite 1 is.
+The timing of a line stays the same when a sprite comes and goes only if both of its neighbours, the sprites
+numbered one lower and one higher, stay on. Take sprite 1, between 0 and 2. With 0 and 2 on, the VIC-II would have
+to hand the bus back after sprite 0's fetch and warn the CPU again 3 cycles before sprite 2's, and the gap between
+the two fetches is too short for that. So it keeps the bus through the slot sprite 1 would have used, and cycles 60
+and 61 go to the VIC-II whether sprite 1 is on or off. The warning and the three slots take 9 cycles of the line,
+and the CPU keeps 54 of its 63, wherever sprite 1 is.
 
-Sprites 0 and 7 have a neighbour on one side only, so neither can be protected. At most three sprites can move
-freely, such as 1, 3 and 5, between four that stay on: 0, 2, 4 and 6.
+That sets the limits. Sprites 0 and 7 have a neighbour on one side only, so no pair of neighbours protects them.
+The most that can come and go is three sprites, such as 1, 3 and 5, with 0, 2, 4 and 6 staying on.
 
 [sprite-dma.asm](sprite-dma.asm) shows it with no stable raster interrupt. The screen is blanked, so the border colour
 fills every line and no line is a bad line. A loop of 54 cycles, the same as the cycles left on a line with sprites 0
@@ -86,7 +88,7 @@ frame's width, height and first raster line, and each row after it is a raster l
   cycles the CPU keeps.
 - Row 174's edges are 40 pixels, 5 cycles, to the left of row 173's, not 32. A trace of the run on NCode C64 shows
   why: in line 173 the loop's write of black to `$D020` falls in cycle 63, while BA is low for sprite 4, so the
-  write is made, and the CPU is halted for 4 cycles of line 174. That is the special case above, and the one row of
+  write is made, and the CPU is halted for 4 cycles of line 174. That is the exception noted above, and the one row of
   the frame where it shows. CI checks the frame, not this trace.
 
 The frame shows these edges only on the 6569, as NCode C64 runs it. Nothing here is claimed for NTSC, the 8565 or real
