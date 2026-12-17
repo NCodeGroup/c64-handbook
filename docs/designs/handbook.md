@@ -10,7 +10,8 @@
 C64 Handbook is guides, techniques, gotchas, tools and teardowns of demos for programming the Commodore 64, for games,
 demos, applications, music and sound, graphics, sprites, I/O and speed. It holds snippets and references, never whole
 programs. Every snippet is written for the handbook and verified in CI by assembling it with 64tass and running it
-headless on NCode C64, with the tool [#4](https://github.com/NCodeGroup/c64-handbook/issues/4) plans.
+headless on NCode C64, with `tools/verify-snippets.mjs`
+([ADR-1008](../decisions/1008-snippets-are-verified-on-ncode-c64-against-a-frame-or-a-cycle-count.md)).
 
 Its central decisions are D1 to D8, each linked to its heading under Decisions: [D1](#d1-audience),
 [D2](#d2-layout), [D3](#d3-front-matter), [D4](#d4-licences), [D5](#d5-provenance), [D6](#d6-repositories),
@@ -48,7 +49,8 @@ its record say what the handbook does about that.
 - Front matter: each article opens with `chips`, `video`, `cycles` and `verified` (D3).
 - Verification: a Node.js tool in `tools/` assembles each snippet with 64tass, runs it on NCode C64's headless runner
   fetched at a pinned commit, never copying its code, and compares the frame or cycle count with the test's
-  expectation, in CI on every pull request; it is planned in [#4](https://github.com/NCodeGroup/c64-handbook/issues/4).
+  expectation, in CI on every pull request, as
+  [ADR-1008](../decisions/1008-snippets-are-verified-on-ncode-c64-against-a-frame-or-a-cycle-count.md) records.
 - Sources: `sources/` catalogues each source with its address, its licence or that it states none, what the handbook
   may take from it and the date it was read; planned in [#5](https://github.com/NCodeGroup/c64-handbook/issues/5).
 - Skills: `skills/` packages the handbook as Claude Code skills, one for each area, and the repository is a plugin
