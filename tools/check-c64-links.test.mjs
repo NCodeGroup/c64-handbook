@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -169,4 +169,25 @@ test('main exits 2 when a file cannot be read', () => {
   assert.equal(main([MISSING], (line) => lines.push(line)), 2);
   assert.equal(lines.length, 1);
   assert.ok(lines[0].startsWith("check-c64-links: couldn't read the Markdown files: "), lines[0]);
+});
+
+test('listPages stops a git command that stalls', async () => {
+  // A server on this machine's loopback address, in a process of its own, that takes git's connection and answers
+  // nothing, as a stalled network does. It drops the connection after ten seconds, so a clone with no timeout fails
+  // another way and the test fails instead of hanging.
+  const script = [
+    "const server = require('node:net').createServer((socket) => setTimeout(() => socket.destroy(), 10000));",
+    "server.listen(0, '127.0.0.1', () => console.log(server.address().port));",
+  ].join('\n');
+  const server = spawn(process.execPath, ['-e', script], { stdio: ['ignore', 'pipe', 'inherit'] });
+  try {
+    const port = await new Promise((resolve, reject) => {
+      server.stdout.once('data', (data) => resolve(Number(String(data).trim())));
+      server.once('error', reject);
+      server.once('exit', (code) => reject(new Error(`the server exited with ${code}`)));
+    });
+    assert.throws(() => listPages(`git://127.0.0.1:${port}/c64.git`, 1000), { code: 'ETIMEDOUT' });
+  } finally {
+    server.kill();
+  }
 });

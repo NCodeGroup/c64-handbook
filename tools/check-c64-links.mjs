@@ -22,6 +22,8 @@ import { markdownFiles } from '../.template/check-markdown.mjs';
 export const REFERENCES = 'https://github.com/NCodeGroup/c64/blob/HEAD/docs/references/';
 /** The repository whose pages the check lists when --repository names none. */
 export const REPOSITORY = 'https://github.com/NCodeGroup/c64.git';
+/** How long, in milliseconds, each git command of listPages may run before it is stopped. */
+export const TIMEOUT = 60_000;
 const FOLDER = 'docs/references/';
 // A link's page runs to the first character that ends a URL in Markdown, or to its #anchor or ?query.
 const LINK = /https:\/\/github\.com\/NCodeGroup\/c64\/blob\/HEAD\/docs\/references\/([^\s()<>[\]"'`#?]+)/g;
@@ -92,20 +94,22 @@ export function checkReferenceLinks(links, pages) {
 /**
  * Returns the Set of paths below docs/references/ on the default branch of repository, a URL or a local path, from a
  * shallow, blobless clone into a new temporary folder, which it deletes. Throws when git fails: a failed read lists no
- * page.
+ * page. Each git command runs with no terminal prompt and is stopped after timeout milliseconds, so a stalled network
+ * or a credential prompt throws too, and never hangs.
  */
-export function listPages(repository = REPOSITORY) {
+export function listPages(repository = REPOSITORY, timeout = TIMEOUT) {
   const folder = mkdtempSync(join(tmpdir(), 'c64-references-'));
+  const git = { env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }, timeout, killSignal: 'SIGKILL' };
   try {
     execFileSync(
       'git',
       ['clone', '--quiet', '--depth', '1', '--filter=blob:none', '--no-checkout', repository, join(folder, 'c64')],
-      { stdio: ['ignore', 'ignore', 'pipe'] },
+      { ...git, stdio: ['ignore', 'ignore', 'pipe'] },
     );
     const output = execFileSync(
       'git',
       ['-C', join(folder, 'c64'), 'ls-tree', '-r', '-z', '--name-only', 'HEAD', '--', FOLDER],
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+      { ...git, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
     );
     return new Set(
       output
