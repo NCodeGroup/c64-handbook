@@ -1,9 +1,92 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: MIT
 
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
-import { compareFrames, parseCycles, prgLoad, readFrontMatter, revisionsFor, startState } from './verify-snippets.mjs';
+import {
+  compareFrames,
+  findSnippets,
+  parseCycles,
+  prgLoad,
+  readFrontMatter,
+  revisionsFor,
+  startState,
+  verifySnippet,
+} from './verify-snippets.mjs';
+
+// A stand-in for 64tass: writes the PRG of `lda #2`, `sta $d020`, `jmp *` at $c000 to the file after --output, or
+// fails when the source holds ERROR.
+const FAKE_64TASS = `import { readFileSync, writeFileSync } from 'node:fs';
+const args = process.argv.slice(2);
+if (readFileSync(args.at(-1), 'utf8').includes('ERROR')) {
+  console.error('error: syntax');
+  process.exit(1);
+}
+writeFileSync(args[args.indexOf('--output') + 1], Uint8Array.from([0, 192, 169, 2, 141, 32, 208, 76, 5, 192]));
+`;
+
+// A stand-in for NCode C64's tools/trace.mjs: refuses every model but the 6569, as the pinned runner does, and writes
+// the trace's opcode fetches and the all-red frame that the PRG above gives.
+const FAKE_TRACE = `import { readFileSync, writeFileSync } from 'node:fs';
+const args = process.argv.slice(2);
+const value = (name) => args[args.indexOf(name) + 1];
+const start = JSON.parse(readFileSync(value('--start'), 'utf8'));
+if (start.model !== '6569') {
+  console.error('trace: start state: model: must be "6569"');
+  process.exit(1);
+}
+const at = (offset) => (start.inject[1].address + offset).toString(16).padStart(4, '0');
+const fetches = ['111 b s ' + at(0) + ' a9 00', '113 b s ' + at(2) + ' 8d 00', '117 b s ' + at(5) + ' 4c 00'];
+writeFileSync(value('--out'), ['#ncode-c64-trace {}', ...fetches, '120 b s ' + at(5) + ' 4c 00', ''].join('\\n'));
+writeFileSync(value('--frame'), ['#ncode-c64-frame 384 284 16 104', ...Array(284).fill('2*384'), ''].join('\\n'));
+`;
+
+/** A temporary folder for one test. */
+function temporary() {
+  return mkdtempSync(join(tmpdir(), 'verify-snippets-test-'));
+}
+
+/** Writes the stand-ins into a new folder: fake-64tass.mjs and tools/trace.mjs, as a checkout of NCode C64 has it. */
+function fakes() {
+  const folder = temporary();
+  mkdirSync(join(folder, 'tools'));
+  writeFileSync(join(folder, 'fake-64tass.mjs'), FAKE_64TASS);
+  writeFileSync(join(folder, 'tools', 'trace.mjs'), FAKE_TRACE);
+  return folder;
+}
+
+/** Writes the article of border.asm, with its two tests, into `folder`; each option changes one line of one file. */
+function article(folder, options = {}) {
+  const { chips = '[6510, 6569]', verified = '[ncode-c64]', row = '2*384', cycles = 6, asm = '' } = options;
+  const frame = ['#ncode-c64-frame 384 284 16 104', ...Array(284).fill(row), ''];
+  mkdirSync(folder, { recursive: true });
+  const readme = ['---', `chips: ${chips}`, 'video: [PAL]', 'cycles: {}', `verified: ${verified}`, '---', ''];
+  writeFileSync(join(folder, 'README.md'), readme.join('\n'));
+  writeFileSync(join(folder, 'border.asm'), [asm, '* = $c000', 'lda #2', 'sta $d020', 'jmp *', ''].join('\n'));
+  writeFileSync(join(folder, 'border.test.frame'), frame.join('\n'));
+  writeFileSync(join(folder, 'border.test.json'), `{ "cycles": ${cycles} }\n`);
+  return folder;
+}
+
+/** Verifies border.asm in `folder` with the stand-ins, run as separate processes as the real tools are. */
+function verify(folder, fake) {
+  const run = (script, args, cwd) => spawnSync(process.execPath, [script, ...args], { cwd, encoding: 'utf8' });
+  return verifySnippet(findSnippets(folder, [folder])[0], {
+    workDir: temporary(),
+    assemble: (asm, prg) => {
+      const result = run(join(fake, 'fake-64tass.mjs'), ['--quiet', '--output', prg, asm], fake);
+      return result.status === 0 ? '' : result.stderr.trim();
+    },
+    runTrace: (start, trace, frame) => {
+      const result = run('tools/trace.mjs', ['--start', start, '--out', trace, '--frame', frame], fake);
+      return { status: result.status, stderr: result.stderr };
+    },
+  });
+}
 
 test('readFrontMatter reads flow lists', () => {
   const text =
@@ -79,4 +162,54 @@ test('compareFrames names the first line that differs', () => {
   assert.equal(compareFrames('#h\n2*384\n', '#h\r\n2*384'), '');
   assert.equal(compareFrames('#h\n6*384\n', '#h\n2*384\n'), 'line 2: the test has "6*384", the run "2*384"');
   assert.equal(compareFrames('#h\n', '#h\n2*384\n'), 'line 2: the test has "(no line)", the run "2*384"');
+});
+
+test('findSnippets finds the snippets of each article in the topic folders', () => {
+  const root = temporary();
+  for (const file of ['raster/stable/README.md', 'raster/stable/b.asm', 'raster/stable/a.asm', 'skills/x/c.asm']) {
+    mkdirSync(join(root, file, '..'), { recursive: true });
+    writeFileSync(join(root, file), '');
+  }
+  writeFileSync(join(root, 'raster', 'notes.asm'), '');
+  const found = findSnippets(root);
+  assert.deepEqual(
+    found.map((snippet) => snippet.name),
+    ['a', 'b'],
+  );
+  assert.equal(found[0].folder, join(root, 'raster', 'stable'));
+  assert.ok(found[0].label.endsWith('raster/stable/a.asm'));
+  assert.equal(findSnippets(root, [join(root, 'raster', 'stable')]).length, 2);
+  assert.throws(() => findSnippets(root, [join(root, 'missing')]), /is not a folder/);
+});
+
+test('verifySnippet passes a snippet whose runs match its tests', () => {
+  const result = verify(article(temporary()), fakes());
+  assert.deepEqual(result, { failures: [], revisions: ['6569'] });
+});
+
+test('verifySnippet names the snippet when the frame or the cycle count differs', () => {
+  const frame = verify(article(temporary(), { row: '6*384' }), fakes());
+  assert.equal(frame.failures.length, 1);
+  assert.ok(frame.failures[0].includes('border.asm on 6569: the frame differs from border.test.frame at line 2'));
+  const cycles = verify(article(temporary(), { cycles: 7 }), fakes());
+  assert.equal(cycles.failures.length, 1);
+  assert.ok(cycles.failures[0].includes('border.asm on 6569: takes 6 cycles; border.test.json says 7'));
+});
+
+test('verifySnippet fails a revision the runner refuses, naming it', () => {
+  const result = verify(article(temporary(), { chips: '[6510, 6569, 8565]' }), fakes());
+  assert.deepEqual(result.revisions, ['6569', '8565']);
+  assert.equal(result.failures.length, 1);
+  assert.ok(result.failures[0].includes('border.asm: the pinned NCode C64 refuses VIC-II revision 8565'));
+});
+
+test('verifySnippet fails a snippet without a test, without ncode-c64 or that does not assemble', () => {
+  const fake = fakes();
+  const bare = article(temporary());
+  rmSync(join(bare, 'border.test.frame'));
+  rmSync(join(bare, 'border.test.json'));
+  assert.match(verify(bare, fake).failures[0], /has no test: add border\.test\.frame or border\.test\.json/);
+  assert.match(verify(article(temporary(), { verified: '[sources]' }), fake).failures[0], /doesn't list ncode-c64/);
+  assert.match(verify(article(temporary(), { asm: '; ERROR' }), fake).failures[0], /64tass failed: error: syntax/);
+  assert.match(verify(article(temporary(), { cycles: '"six"' }), fake).failures[0], /border\.test\.json must be/);
 });

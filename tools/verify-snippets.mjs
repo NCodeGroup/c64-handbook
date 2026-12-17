@@ -8,6 +8,9 @@
 // Usage: node tools/verify-snippets.mjs [--assembler <path>] [--ncode-c64 <folder>] [<article folder>...]
 // Exit code: 0 when every snippet passes or there is none, 1 when a snippet fails, 2 on a usage or setup error.
 
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+
 /** The nine topic folders that hold articles (ADR-1001). */
 export const TOPICS = Object.freeze([
   'hardware',
@@ -187,4 +190,150 @@ export function compareFrames(expected, actual) {
     }
   }
   return '';
+}
+
+/**
+ * Returns a path for messages: relative to the working folder with `/` separators, or the path itself when it lies
+ * outside that folder.
+ * @param {string} path
+ * @returns {string}
+ */
+function label(path) {
+  const shown = relative(process.cwd(), path);
+  return (shown.startsWith('..') || isAbsolute(shown) ? path : shown).split(sep).join('/');
+}
+
+/**
+ * Finds the snippets: the `*.asm` files of the given folders, or of each article folder under the topic folders.
+ * @param {string} root The folder that holds the topic folders.
+ * @param {string[]} [folders] Article folders to verify alone.
+ * @returns {{ folder: string, name: string, label: string }[]}
+ */
+export function findSnippets(root, folders = []) {
+  const isFolder = (path) => existsSync(path) && statSync(path).isDirectory();
+  const snippetsIn = (folder) =>
+    readdirSync(folder, { withFileTypes: true })
+      .filter((entry) => entry.isFile() && entry.name.endsWith('.asm'))
+      .map((entry) => entry.name)
+      .sort()
+      .map((file) => ({ folder, name: file.slice(0, -'.asm'.length), label: label(join(folder, file)) }));
+  if (folders.length > 0) {
+    return folders.flatMap((folder) => {
+      const absolute = resolve(process.cwd(), folder);
+      if (!isFolder(absolute)) throw new Error(`${folder} is not a folder`);
+      return snippetsIn(absolute);
+    });
+  }
+  return TOPICS.flatMap((topic) => {
+    const topicFolder = join(root, topic);
+    if (!isFolder(topicFolder)) return [];
+    return readdirSync(topicFolder, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .sort()
+      .flatMap((slug) => snippetsIn(join(topicFolder, slug)));
+  });
+}
+
+/**
+ * Reads the cycle count a snippet's test.json holds.
+ * @param {string} file
+ * @returns {number | null} The cycles, or null when the file is missing.
+ */
+function expectedCycles(file) {
+  if (!existsSync(file)) return null;
+  let value;
+  try {
+    value = JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    value = null;
+  }
+  const valid =
+    value !== null &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    Object.keys(value).length === 1 &&
+    Number.isSafeInteger(value.cycles) &&
+    value.cycles >= 0;
+  if (!valid) throw new Error('must be an object holding only "cycles", a whole number of cycles, 0 or more');
+  return value.cycles;
+}
+
+/**
+ * Assembles and runs one snippet on each revision its article names, and compares each run with the snippet's tests.
+ * @param {{ folder: string, name: string, label: string }} snippet
+ * @param {{
+ *   workDir: string,
+ *   assemble: (asm: string, prg: string) => string,
+ *   runTrace: (start: string, trace: string, frame: string) => { status: number | null, stderr: string },
+ * }} tools `assemble` returns '' or the assembler's error; `runTrace` runs NCode C64's runner.
+ * @returns {{ failures: string[], revisions: string[] }}
+ */
+export function verifySnippet(snippet, { workDir, assemble, runTrace }) {
+  const { folder, name } = snippet;
+  const early = (message) => ({ failures: [`${snippet.label}: ${message}`], revisions: [] });
+  const frameFile = join(folder, `${name}.test.frame`);
+  const expectedFrame = existsSync(frameFile) ? readFileSync(frameFile, 'utf8') : null;
+  let expected;
+  try {
+    expected = expectedCycles(join(folder, `${name}.test.json`));
+  } catch (error) {
+    return early(`${name}.test.json ${error.message}`);
+  }
+  if (expectedFrame === null && expected === null) {
+    return early(`has no test: add ${name}.test.frame or ${name}.test.json beside it`);
+  }
+  const readme = join(folder, 'README.md');
+  if (!existsSync(readme)) return early('its article has no README.md');
+  let front;
+  try {
+    front = readFrontMatter(readFileSync(readme, 'utf8'));
+  } catch (error) {
+    return early(`its article's README.md ${error.message}`);
+  }
+  if (!front.verified.includes('ncode-c64')) {
+    return early("its article's front matter doesn't list ncode-c64 under verified (ADR-1002)");
+  }
+  const prgFile = join(workDir, `${name}.prg`);
+  const assembled = assemble(join(folder, `${name}.asm`), prgFile);
+  if (assembled !== '') return early(`64tass failed: ${assembled}`);
+  let load;
+  try {
+    load = prgLoad(readFileSync(prgFile));
+  } catch (error) {
+    return early(error.message);
+  }
+  const revisions = revisionsFor(front.chips);
+  const failures = [];
+  for (const revision of revisions) {
+    const on = `${snippet.label} on ${revision}`;
+    const start = join(workDir, `${name}.${revision}.start.json`);
+    const trace = join(workDir, `${name}.${revision}.trace.txt`);
+    const frame = join(workDir, `${name}.${revision}.frame.txt`);
+    writeFileSync(start, startState({ model: revision, address: load.address, prgFile: `${name}.prg` }));
+    const run = runTrace(start, trace, frame);
+    if (run.status !== 0) {
+      if (run.stderr.includes('start state: model:')) {
+        failures.push(
+          `${snippet.label}: the pinned NCode C64 refuses VIC-II revision ${revision}, which its article's chips names`,
+        );
+      } else {
+        failures.push(`${on}: NCode C64's runner failed: ${run.stderr.trim()}`);
+      }
+      continue;
+    }
+    if (expectedFrame !== null) {
+      const difference = compareFrames(expectedFrame, readFileSync(frame, 'utf8'));
+      if (difference !== '') failures.push(`${on}: the frame differs from ${name}.test.frame at ${difference}`);
+    }
+    if (expected !== null) {
+      try {
+        const actual = parseCycles(readFileSync(trace, 'utf8'), load.address);
+        if (actual !== expected) failures.push(`${on}: takes ${actual} cycles; ${name}.test.json says ${expected}`);
+      } catch (error) {
+        failures.push(`${on}: ${error.message}`);
+      }
+    }
+  }
+  return { failures, revisions };
 }
