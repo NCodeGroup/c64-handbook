@@ -4,6 +4,7 @@ name: Verify snippets
 # comparing each run with the frame or cycle count its test holds (ADR-1008). It runs the tool's tests first, and
 # checks the sample in tools/verify-snippets-sample/ passes, and fails with a changed test and with a revision the
 # pinned runner refuses.
+# It also fails a snippet that doesn't start with ADR-1003's two header lines.
 on:
   push:
     branches: [main]
