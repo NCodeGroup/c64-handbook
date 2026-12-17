@@ -61,7 +61,7 @@ place   lda ypos,x
         bne insert
 
         lda #<irq
-        sta $fffe               ; the IRQ vector, in RAM now
+        sta $fffe               ; the IRQ vector, in the RAM under the KERNAL
         lda #>irq
         sta $ffff
         lda #top
