@@ -1,5 +1,15 @@
 # Plan: Write the stable raster interrupt, the first technique
-Issue: #6
+
+> This file is the plan as it was handed off for execution, each step marked `[ ]`
+> ([ADR-1007](../decisions/1007-each-story-adds-one-article-with-its-snippets-and-tests.md)). Steps 7 to 10 of the plan
+> as it ran, which review added, corrected some of its text: the snippet's comment on the processor port's data
+> direction, and with it the SHA-256 that step 1's Done-when checks; the CPU time a split costs, the number of NOPs, the
+> article's figure for a bad line and its wording of how far apart the first interrupts start; the 6526 datasheet's
+> address; and the Sources decision and the Out of scope line on `sources/`, where the plan adds three entries. A plan
+> that copies this one takes those facts from [the article](../../raster/stable-raster-interrupt/README.md), its
+> [snippet](../../raster/stable-raster-interrupt/stable-raster.asm) and [the catalogue](../../sources/README.md).
+
+Issue: [#6](https://github.com/NCodeGroup/c64-handbook/issues/6)
 
 ## Goal
 C64 Handbook gets its first technique article, `raster/stable-raster-interrupt/`: why a raster interrupt's code starts
@@ -53,7 +63,7 @@ checks the technique itself. The plan is kept as the handbook's example plan in 
 - The article claims no cycle count but those its front matter lists: 63, 7, 5, 2, 2 and 3 from NCode C64's references,
   4 that the frame checks (the white edges' spread) and 62 that `stable-raster.test.json` checks (the setup). It claims
   nothing about NTSC, the 8565, bad lines or real hardware: the issue leaves the 8565 out while the runner accepts the
-  6569 alone, and bad lines are #8's.
+  6569 alone, and bad lines are [#8](https://github.com/NCodeGroup/c64-handbook/issues/8)'s.
 - `chips` is `[6510, 6526, 6569]`: the claims depend on the 6510's timing, the 6569's raster interrupt and the 6526's
   interrupt mask, which the setup writes. `video` is `[PAL]`.
 - The snippet banks the KERNAL out (`$00 = $2F`, `$01 = $35`) and sets the IRQ vector at `$FFFE` itself, so it depends
@@ -66,13 +76,15 @@ checks the technique itself. The plan is kept as the handbook's example plan in 
 - Acceptance's "changing its committed expectation makes CI fail" is checked in step 1 on a copy with a changed
   `stable-raster.test.json`; the issue's other acceptance items are the steps' checks and CI.
 - Sources: `sources/`, the catalogue ADR-1004 asks each source to be an entry of, doesn't exist on the default branch:
-  #5 sets its shape and is planned at the same time. The article's `## Sources` links each source itself and the NCode
-  C64 page it was read through (ADR-1006), and this plan writes nothing under `sources/`.
+  [#5](https://github.com/NCodeGroup/c64-handbook/issues/5) sets its shape and is planned at the same time. The
+  article's `## Sources` links each source itself and the NCode C64 page it was read through (ADR-1006), and this plan
+  writes nothing under `sources/`.
 - The example plan, `docs/plans/stable-raster-interrupt.md`, is a copy of this `PLAN.md` with each step's mark set back
   to `[ ]` (ADR-1007), made before the design links it, and listed in `docs/README.md`, whose rules give every document
   a line. This plan holds no relative Markdown link, so the copy's links still resolve.
-- `docs/designs/handbook.md` links the example plan and no longer says the repository holds no article: #5 may edit
-  the same file, so a merge of the default branch may be needed before landing.
+- `docs/designs/handbook.md` links the example plan and names the handbook's first article in its Context:
+  [#5](https://github.com/NCodeGroup/c64-handbook/issues/5) may edit the same file, so a merge of the default branch may
+  be needed before landing.
 - No `Release:` line: `AGENTS.md`'s Landing section says `release: none`. The changelog entry goes in
   `changelog.d/20261217-issue-6.md`, under `### Added`, since the project is pre-release.
 
@@ -146,8 +158,9 @@ Each fact below was read on 2026-12-16 in the NCode C64 reference page it names,
 
 ## Out of scope
 - `tools/`, `.github/`, the sample in `tools/verify-snippets-sample/` and the decision records: unchanged.
-- `sources/` and its entries: #5's.
-- Any other topic folder, an NTSC or 8565 variant, and the gotchas of bad lines, `$01` and the KERNAL's interrupt (#8).
+- `sources/` and its entries: [#5](https://github.com/NCodeGroup/c64-handbook/issues/5)'s.
+- Any other topic folder, an NTSC or 8565 variant, and the gotchas of bad lines, `$01` and the KERNAL's interrupt
+  ([#8](https://github.com/NCodeGroup/c64-handbook/issues/8)).
 - Any text or code from a source, a production or a ROM.
 
 ## Steps
