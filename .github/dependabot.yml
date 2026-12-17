@@ -44,3 +44,11 @@ updates:
       interval: weekly
     cooldown:
       default-days: 3
+  # NCode C64, which tools/verify-snippets.mjs runs at the commit the submodule tools/ncode-c64 pins (ADR-1008): its
+  # pull request moves the pin to NCodeGroup/c64's newest commit, and CI verifies every snippet on it.
+  - package-ecosystem: gitsubmodule
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
