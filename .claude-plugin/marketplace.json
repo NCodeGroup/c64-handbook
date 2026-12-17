@@ -1,0 +1,15 @@
+{
+  "name": "ncode-c64-handbook",
+  "description": "C64 Handbook: guides, techniques, gotchas and verified snippets for programming the Commodore 64, as Claude Code skills",
+  "owner": {
+    "name": "NCode Group",
+    "url": "https://github.com/NCodeGroup"
+  },
+  "plugins": [
+    {
+      "name": "c64-handbook",
+      "source": "./",
+      "description": "Skills that point a coding agent at C64 Handbook's articles and verified 64tass snippets for programming the Commodore 64, one for each topic"
+    }
+  ]
+}

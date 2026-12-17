@@ -49,6 +49,9 @@ jobs:
       # The project's test command, as AGENTS.md names it: the tests of the tools in tools/.
       - name: Test
         run: node --test tools/
+      # Each skill in skills/ links only files that exist, and each article and snippet of its topic (ADR-1009).
+      - name: Check the skills
+        run: node tools/check-skills.mjs
 
   # Checks every Markdown file Git tracks outside a vendor/ folder, whose copies keep their source's links: each
   # relative link and heading anchor points to something that exists. The merge gate requires this job (the template's

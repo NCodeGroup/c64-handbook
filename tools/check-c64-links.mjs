@@ -33,6 +33,7 @@ const INLINE_CODE = /`[^`]*`/g;
 // FENCE and INLINE_CODE above, and fenceTracker() and decodePath() below, are copies of their twins in
 // .template/check-markdown.mjs, which the template owns and this project never edits. A fix to one belongs in the
 // other: the template's copy is fixed in the template's repository and reaches this project with a template update.
+// tools/check-skills.mjs holds a third copy of them, and a fix to one copy belongs in each.
 
 // Returns a function that takes a text's lines in order and returns true for each line that opens, is inside or closes
 // a fenced code block. A block closes only on a bare run of its opening character at least as long, and an unclosed

@@ -1,6 +1,6 @@
 # 1007. Each story adds one article with its snippets and tests
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1009)
 - **Date:** 2026-12-16
 - **Deciders:** Marcin Polewski
 
