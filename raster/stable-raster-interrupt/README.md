@@ -50,7 +50,6 @@ The second handler drops the 3 bytes its interrupt pushed, waits for the end of 
         lda $d012               ; on the line, whichever cycle the second interrupt started on
         cmp $d012               ; still on it when that cycle was the earlier one, on the next line when the later
         beq stable              ; 3 cycles when taken, 2 when not, so both reach stable on the same cycle
-stable  ldx split
 ```
 
 Each read falls in the last cycle of its instruction. After the earlier start the two reads give the same line, and
@@ -66,19 +65,19 @@ gives the frame's width, height and first raster line, and each row after it is 
 `<colour>*<pixels>`, so `4*73 1*311` is 73 pixels of colour 4 and then 311 of colour 1, white.
 
 The rows of the five split lines, 40, 90, 141, 193 and 246, turn white after 73, 49, 65, 81 and 57 pixels: five places
-8 pixels apart, 32 pixels from the first to the last, so the first interrupts started on five cycles, 4 apart. The row
-of the next line is white whole. The rows two lines below each split turn to its colour, 2, 5, 6, 7 and 4, after 17
-pixels, all five: the colours were written on one cycle.
+8 pixels apart, 32 pixels from the first to the last, so the first interrupts started on five cycles, the first and the
+last 4 apart. The row of the next line is white whole. The rows two lines below each split turn to its colour, 2, 5, 6,
+7 and 4, after 17 pixels, all five: the colours were written on one cycle.
 
 The screen is blanked, so the frame has no bad line. A bad line can occur only when the DEN bit, bit 4 of `$D011`, was
-set in some cycle of line `$30`, and it stops the CPU for 40 to 43 cycles. This snippet doesn't handle that.
+set in some cycle of line `$30`, and it stops the CPU for part of its line. This snippet doesn't handle that.
 
 ## What it costs
 
-Each split holds the CPU from its first interrupt, on its line, to its colour write two lines below: most of two raster
-lines of CPU time. The snippet owns the RAM under the KERNAL and the vector at `$FFFE`, so no ROM's interrupt handler
-runs, and its 20 NOPs take 20 bytes. Its setup, from `sei` to the first `jmp (vector)`, takes 62 cycles, which
-[stable-raster.test.json](stable-raster.test.json) checks.
+Each split holds the CPU from its first interrupt, on its line, past its colour write two lines below, to its `rti` at
+the start of the line after that: nearly three raster lines of CPU time. The snippet owns the RAM under the KERNAL and
+the vector at `$FFFE`, so no ROM's interrupt handler runs, and its 20 NOPs take 20 bytes. Its setup, from `sei` to the
+first `jmp (vector)`, takes 62 cycles, which [stable-raster.test.json](stable-raster.test.json) checks.
 
 ## Running the snippet
 
