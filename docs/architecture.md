@@ -35,3 +35,8 @@ moves, on the 6569 and each other VIC-II revision its article's `chips` names, a
 the cycle count differs from the snippet's test, as
 [ADR-1008](decisions/1008-snippets-are-verified-on-ncode-c64-against-a-frame-or-a-cycle-count.md) records
 ([#4](https://github.com/NCodeGroup/c64-handbook/issues/4)).
+
+The same run fails a snippet whose first two lines aren't `; Copyright © NCode Group` and
+`; SPDX-License-Identifier: MIT`, the header [ADR-1003](decisions/1003-code-is-mit-and-text-is-cc-by-4-0.md) gives
+each snippet, which `.template/Test-FileHeaders.ps1` doesn't read, naming the line that differs
+([#13](https://github.com/NCodeGroup/c64-handbook/issues/13)).
