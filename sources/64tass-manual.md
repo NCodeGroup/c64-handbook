@@ -1,7 +1,7 @@
 # The 64tass reference manual
 
 - Address: <https://tass64.sourceforge.net/>
-- Author: Soci/Singular (Kajtar Zsolt), 64tass's main developer and maintainer
+- Author: Soci/Singular, 64tass's main developer and maintainer; the manual's author field names Kajtar Zsolt
 - Licence: None stated by the manual; [64tass's project page](https://sourceforge.net/projects/tass64/) lists the assembler's licence as GPL-2.0
 - May take: The assembler's syntax, directives and command-line options, as facts in the handbook's own words, linked and credited. Never the manual's words or examples.
 - Read: 2026-12-17
