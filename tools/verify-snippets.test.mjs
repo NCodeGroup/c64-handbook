@@ -236,6 +236,24 @@ test('verifySnippet fails a snippet whose frame cannot be read, naming it', () =
   assert.match(missing.failures[0], /border\.asm on 6569: the run's frame can't be read: /);
 });
 
+test('verifySnippet names a runner failure that is no refusal', () => {
+  const fake = fakes();
+  writeFileSync(join(fake, 'tools', 'trace.mjs'), "console.error('trace: no Open ROMs');\nprocess.exit(1);\n");
+  const folder = article(temporary());
+  const { label } = findSnippets(folder, [folder])[0];
+  assert.deepEqual(verify(folder, fake), {
+    failures: [`${label} on 6569: NCode C64's runner failed: trace: no Open ROMs`],
+    revisions: ['6569'],
+  });
+});
+
+test('verifySnippet fails a snippet whose article has no README.md', () => {
+  const folder = article(temporary());
+  rmSync(join(folder, 'README.md'));
+  const { label } = findSnippets(folder, [folder])[0];
+  assert.deepEqual(verify(folder, fakes()), { failures: [`${label}: its article has no README.md`], revisions: [] });
+});
+
 const REPOSITORY = fileURLToPath(new URL('..', import.meta.url));
 const TOOL = fileURLToPath(new URL('./verify-snippets.mjs', import.meta.url));
 
