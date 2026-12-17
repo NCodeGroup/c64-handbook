@@ -1,0 +1,5 @@
+[submodule "ncode-c64"]
+	path = tools/ncode-c64
+	url = https://github.com/NCodeGroup/c64.git
+	branch = main
+	update = none
