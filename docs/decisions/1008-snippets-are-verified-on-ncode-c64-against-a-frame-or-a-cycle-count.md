@@ -44,8 +44,9 @@ the run with the snippet's test.
 3. Each snippet runs on the 6569 and on each other VIC-II revision its article's `chips` names. A revision the pinned
    runner refuses fails the snippet, naming the revision, so no article claims a revision nothing verified.
 4. NCode C64 is pinned as the git submodule `tools/ncode-c64`, whose `update = none` keeps Git from checking it out.
-   The tool fetches the commit that gitlink names into a temporary folder, with the Open ROMs its
-   `tools/fetch-assets.mjs` fetches, and runs it there, so the repository holds none of its code. The `gitsubmodule`
+   The tool fetches the commit that gitlink names, with the Open ROMs its `tools/fetch-assets.mjs` fetches, into
+   `.cache/verify-snippets-ncode-c64/<commit>` in the user's home folder, which no other user can reach, and runs it
+   there once its checked-out commit is the pinned one, so the repository holds none of its code. The `gitsubmodule`
    entry of `.github/dependabot.yml` moves the pin to NCodeGroup/c64's newest commit in a pull request whose CI verifies
    every snippet on it.
 5. 64tass comes from Ubuntu's archive, at the exact version `.github/workflows/verify-snippets.yml` installs on the

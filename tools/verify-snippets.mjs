@@ -4,13 +4,15 @@
 // Verifies the handbook's snippets (ADR-1008): assembles each <topic>/<slug>/<name>.asm with 64tass, runs it on
 // NCode C64's headless runner at the commit the submodule tools/ncode-c64 pins, on the 6569 and on each other VIC-II
 // revision its article's chips names, and compares the run with <name>.test.frame, the last whole frame, and
-// <name>.test.json, { "cycles": <n> }. It runs NCode C64 from a temporary folder and copies none of its code.
+// <name>.test.json, { "cycles": <n> }. It runs NCode C64 from a cache folder in the user's home that no other user
+// can reach, and copies none of its code.
 // Usage: node tools/verify-snippets.mjs [--assembler <path>] [--ncode-c64 <folder>] [<article folder>...]
 // Exit code: 0 when every snippet passes or there is none, 1 when a snippet fails, 2 on a usage or setup error.
 
 import { spawnSync } from 'node:child_process';
 import {
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -19,7 +21,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -363,8 +365,11 @@ export function verifySnippet(snippet, { workDir, assemble, runTrace }) {
 
 const OPEN_ROMS = Object.freeze(['open-roms-kernal', 'open-roms-basic', 'open-roms-chargen']);
 
-/** Where NCode C64 is fetched: one folder per commit, kept under the temporary folder. */
-export const CACHE = join(tmpdir(), 'verify-snippets-ncode-c64');
+/**
+ * Where NCode C64 is fetched: one folder per commit, in a folder of the user's home that only they can reach, never the
+ * shared temporary folder, where another user could plant the runner the tool runs.
+ */
+export const CACHE = join(homedir(), '.cache', 'verify-snippets-ncode-c64');
 
 const READY = '.verify-snippets-ready';
 
@@ -399,21 +404,56 @@ export function readPin(root) {
 }
 
 /**
- * Fetches NCode C64 at a commit, with its Open ROMs, into `<cache>/<commit>`, once.
+ * Says why a cache folder can't be trusted: it is a link, it isn't a folder or, where the system has POSIX owners, it
+ * belongs to another user or lets another user in.
+ * @param {{ isSymbolicLink: () => boolean, isDirectory: () => boolean, uid: number, mode: number }} stats The
+ *   folder's `lstatSync`.
+ * @param {number | undefined} uid The user's id, `process.getuid()`, or undefined where there is none, as on Windows.
+ * @returns {string} '' when the folder can be trusted, else why not.
+ */
+export function cacheProblem(stats, uid) {
+  if (stats.isSymbolicLink()) return 'is a link';
+  if (!stats.isDirectory()) return 'is not a folder';
+  if (uid === undefined) return '';
+  if (stats.uid !== uid) return `belongs to user ${stats.uid}, not to you (${uid})`;
+  if ((stats.mode & 0o077) !== 0) return `lets other users in: its mode is ${(stats.mode & 0o777).toString(8)}`;
+  return '';
+}
+
+/**
+ * Returns the commit checked out in a folder, or '' when git can't read one.
+ * @param {string} folder
+ * @returns {string}
+ */
+function headOf(folder) {
+  try {
+    return run('git', ['rev-parse', '--verify', 'HEAD'], folder).trim();
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Fetches NCode C64 at a commit, with its Open ROMs, into `<cache>/<commit>`, once. It creates `cache` for its user
+ * alone and refuses one another user owns or can reach, and uses a folder it fetched before only when that fetch
+ * finished and the folder's checked-out commit is `commit`.
  * @param {{ commit: string, url: string }} pin
  * @param {string} [cache]
  * @returns {string} The folder that holds the checkout.
  */
 export function fetchNcodeC64({ commit, url }, cache = CACHE) {
+  mkdirSync(cache, { recursive: true, mode: 0o700 });
+  const problem = cacheProblem(lstatSync(cache), process.getuid?.());
+  if (problem !== '') throw new Error(`the cache folder ${cache} ${problem}, so NCode C64 isn't run from it`);
   const folder = join(cache, commit);
-  if (existsSync(join(folder, READY))) return folder;
+  if (existsSync(join(folder, READY)) && headOf(folder) === commit) return folder;
   rmSync(folder, { recursive: true, force: true });
-  mkdirSync(folder, { recursive: true });
+  mkdirSync(folder, { mode: 0o700 });
   run('git', ['init', '--quiet'], folder);
   run('git', ['fetch', '--quiet', '--depth', '1', url, commit], folder);
   run('git', ['checkout', '--quiet', 'FETCH_HEAD'], folder);
   run(process.execPath, ['tools/fetch-assets.mjs', ...OPEN_ROMS], folder);
-  writeFileSync(join(folder, READY), `${commit}\n`);
+  writeFileSync(join(folder, READY), `${commit}\n`, { mode: 0o600 });
   return folder;
 }
 

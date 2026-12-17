@@ -2,13 +2,15 @@
 // SPDX-License-Identifier: MIT
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
+  CACHE,
+  cacheProblem,
   compareFrames,
   fetchNcodeC64,
   findSnippets,
@@ -273,7 +275,8 @@ test('readPin reads the commit tools/ncode-c64 pins and its URL', () => {
   assert.equal(pin.url, 'https://github.com/NCodeGroup/c64.git');
 });
 
-test('fetchNcodeC64 fetches a commit once, with its Open ROMs', () => {
+/** Makes a git repository whose one commit holds a stand-in tools/fetch-assets.mjs; returns its commit and URL. */
+function fixture() {
   const repository = temporary();
   const git = (...args) => {
     const result = spawnSync('git', args, { cwd: repository, encoding: 'utf8' });
@@ -292,8 +295,11 @@ test('fetchNcodeC64 fetches a commit once, with its Open ROMs', () => {
   );
   git('add', '.');
   git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '--quiet', '-m', 'Fixture');
-  const commit = git('rev-parse', 'HEAD');
-  const url = pathToFileURL(repository).href;
+  return { commit: git('rev-parse', 'HEAD'), url: pathToFileURL(repository).href };
+}
+
+test('fetchNcodeC64 fetches a commit once, with its Open ROMs', () => {
+  const { commit, url } = fixture();
   const cache = temporary();
   const folder = fetchNcodeC64({ commit, url }, cache);
   assert.equal(folder, join(cache, commit));
@@ -302,4 +308,42 @@ test('fetchNcodeC64 fetches a commit once, with its Open ROMs', () => {
   assert.equal(fetchNcodeC64({ commit, url }, cache), folder);
   assert.equal(existsSync(join(folder, 'assets.txt')), false);
   assert.throws(() => fetchNcodeC64({ commit: 'f'.repeat(40), url }, cache), /git fetch/);
+});
+
+test('fetchNcodeC64 fetches again a cached checkout whose commit is not the pinned one', () => {
+  const { commit, url } = fixture();
+  const cache = temporary();
+  const folder = fetchNcodeC64({ commit, url }, cache);
+  const git = (...args) => spawnSync('git', args, { cwd: folder, encoding: 'utf8' });
+  const author = ['-c', 'user.name=Test', '-c', 'user.email=test@example.com'];
+  const moved = git(...author, 'commit', '--quiet', '--allow-empty', '-m', 'Moved');
+  assert.equal(moved.status, 0, moved.stderr);
+  rmSync(join(folder, 'assets.txt'));
+  assert.equal(fetchNcodeC64({ commit, url }, cache), folder);
+  assert.equal(git('rev-parse', 'HEAD').stdout.trim(), commit);
+  assert.equal(readFileSync(join(folder, 'assets.txt'), 'utf8'), 'open-roms-kernal open-roms-basic open-roms-chargen');
+});
+
+test('cacheProblem trusts only a folder of the user that no other user can reach', () => {
+  const stats = ({ link = false, folder = true, uid = 1000, mode = 0o40700 } = {}) => ({
+    isSymbolicLink: () => link,
+    isDirectory: () => folder,
+    uid,
+    mode,
+  });
+  assert.equal(cacheProblem(stats(), 1000), '');
+  assert.equal(cacheProblem(stats({ link: true }), 1000), 'is a link');
+  assert.equal(cacheProblem(stats({ folder: false }), 1000), 'is not a folder');
+  assert.equal(cacheProblem(stats({ uid: 1001 }), 1000), 'belongs to user 1001, not to you (1000)');
+  assert.equal(cacheProblem(stats({ mode: 0o40750 }), 1000), 'lets other users in: its mode is 750');
+  assert.equal(cacheProblem(stats({ uid: 0, mode: 0o40777 }), undefined), '');
+  assert.ok(CACHE.startsWith(homedir()));
+  assert.ok(!CACHE.startsWith(tmpdir()));
+});
+
+test('fetchNcodeC64 refuses a cache folder other users can reach', { skip: process.getuid === undefined }, () => {
+  const cache = temporary();
+  chmodSync(cache, 0o777);
+  const pin = { commit: 'f'.repeat(40), url: 'file:///nowhere' };
+  assert.throws(() => fetchNcodeC64(pin, cache), /lets other users in: its mode is 777, so NCode C64 isn't run/);
 });
