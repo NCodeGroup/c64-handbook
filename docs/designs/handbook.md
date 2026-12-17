@@ -32,7 +32,8 @@ behaviour.
 
 ## Context
 
-The repository is made from NCode's project template and holds no article yet.
+The repository is made from NCode's project template. Its first article is
+[A stable raster interrupt](../../raster/stable-raster-interrupt/README.md).
 
 NCode C64, [NCodeGroup/c64](https://github.com/NCodeGroup/c64), is an emulator exact to the cycle, licensed under
 GPL-3.0-or-later, with a headless runner, `tools/trace.mjs`, which runs a start state and writes the last whole frame.
@@ -55,8 +56,9 @@ its record say what the handbook does about that.
   may take from it and the date it was read; planned in [#5](https://github.com/NCodeGroup/c64-handbook/issues/5).
 - Skills: `skills/` packages the handbook as Claude Code skills, one for each area, and the repository is a plugin
   marketplace other repositories add; planned in [#11](https://github.com/NCodeGroup/c64-handbook/issues/11).
-- Plans: each story is planned with `/plan-issue` (D8), and example plans are kept in `docs/plans/`, the first of them
-  from [#6](https://github.com/NCodeGroup/c64-handbook/issues/6).
+- Plans: each story is planned with `/plan-issue` (D8), and example plans are kept in `docs/plans/`; the first of
+  them, [stable-raster-interrupt.md](../plans/stable-raster-interrupt.md), is the plan of
+  [#6](https://github.com/NCodeGroup/c64-handbook/issues/6), the stable raster interrupt.
 - Flow, one line: a story names its article and sources; its plan writes the snippets with their tests, then the
   article; its pull request passes the verify run and the Markdown checks; the merge lands it.
 
