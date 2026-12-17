@@ -76,8 +76,9 @@ set in some cycle of line `$30`, and it stops the CPU for part of its line. This
 
 Each split holds the CPU from its first interrupt, on its line, past its colour write two lines below, to its `rti` at
 the start of the line after that: nearly three raster lines of CPU time. The snippet owns the RAM under the KERNAL and
-the vector at `$FFFE`, so no ROM's interrupt handler runs, and its 20 NOPs take 20 bytes. Its setup, from `sei` to the
-first `jmp (vector)`, takes 62 cycles, which [stable-raster.test.json](stable-raster.test.json) checks.
+the vector at `$FFFE`, so no ROM's interrupt handler runs, and the 20 NOPs of its first handler take 20 bytes.
+Its setup, from `sei` to the first `jmp (vector)`, takes 62 cycles, which
+[stable-raster.test.json](stable-raster.test.json) checks.
 
 ## Running the snippet
 
@@ -89,18 +90,19 @@ hardware.
 ## Sources
 
 Each fact above was read on 2026-12-16 in the NCode C64 page named beside its source, which credits the source itself.
+Each source's entry in [the catalogue](../../sources/README.md) is linked first.
 
-- Christian Bauer, "The MOS 6567/6569 video controller (VIC-II) and its application in the Commodore 64", revised
-  edition of 2024-09-29, [VIC-Article.txt](https://www.cebix.net/VIC-Article.txt), through
+- Christian Bauer, [The MOS 6567/6569 video controller (VIC-II) and its application in the Commodore 64](../../sources/bauer-vic-ii-article.md),
+  revised edition of 2024-09-29, [VIC-Article.txt](https://www.cebix.net/VIC-Article.txt), through
   [vic-ii-bauer.md](https://github.com/NCodeGroup/c64/blob/HEAD/docs/references/vic-ii-bauer.md).
-- John West and Marko Mäkelä, "Documentation for the NMOS 65xx/85xx Instruction Set" (64doc), 1994-06-03,
-  [64doc](https://ftp.funet.fi/pub/cbm/documents/chipdata/64doc), through
+- John West and Marko Mäkelä, [Documentation for the NMOS 65xx/85xx Instruction Set](../../sources/64doc.md) (64doc),
+  1994-06-03, [64doc](https://ftp.funet.fi/pub/cbm/documents/chipdata/64doc), through
   [6510-cpu.md](https://github.com/NCodeGroup/c64/blob/HEAD/docs/references/6510-cpu.md),
   [6510-interrupt-timing.md](https://github.com/NCodeGroup/c64/blob/HEAD/docs/references/6510-interrupt-timing.md) and
   [6510-processor-port.md](https://github.com/NCodeGroup/c64/blob/HEAD/docs/references/6510-processor-port.md).
-- Thomas Giesel, "The C64 PLA Dissected", revision 1.1, 2012-12-24,
+- Thomas Giesel, [The C64 PLA Dissected](../../sources/pla-dissected.md), revision 1.1, 2012-12-24,
   [c64_pla_dissected_r1.1_a4ds.pdf](https://mirrors.nic.funet.fi/pub/cbm/documents/chipdata/c64_pla_dissected_r1.1_a4ds.pdf),
   through [c64-memory-map.md](https://github.com/NCodeGroup/c64/blob/HEAD/docs/references/c64-memory-map.md).
-- MOS 6526 Complex Interface Adapter (CIA) datasheet, recreated PDF,
-  [mos_6526_cia_recreated.pdf](http://archive.6502.org/datasheets/mos_6526_cia_recreated.pdf), through
+- [MOS 6526 Complex Interface Adapter (CIA) datasheet](../../sources/mos-6526-cia-datasheet.md), recreated PDF,
+  [mos_6526_cia_recreated.pdf](https://6502.org/documents/datasheets/mos/mos_6526_cia_recreated.pdf), through
   [cia-6526.md](https://github.com/NCodeGroup/c64/blob/HEAD/docs/references/cia-6526.md).
