@@ -138,8 +138,8 @@ Recorded in [ADR-1007](../decisions/1007-each-story-adds-one-article-with-its-sn
 
 ## Open Questions
 
-- Q1. How a snippet's test states its expectation, and where an expected frame is kept:
-  [#4](https://github.com/NCodeGroup/c64-handbook/issues/4) answers it.
+- Q1. How a snippet's test states its expectation, and where an expected frame is kept: answered by
+  [ADR-1008](../decisions/1008-snippets-are-verified-on-ncode-c64-against-a-frame-or-a-cycle-count.md).
 - Q2. When NCode C64's headless runner accepts a VIC-II revision besides the 6569, such as the 8565: that is
   `NCodeGroup/c64`'s work, which #4's tool takes by moving its pinned commit.
 
