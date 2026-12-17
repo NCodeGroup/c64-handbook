@@ -163,3 +163,10 @@ test('main exits 2 when --repository has no value', () => {
   assert.equal(main(['--repository'], (line) => lines.push(line)), 2);
   assert.deepEqual(lines, ['check-c64-links: --repository needs a URL or a path']);
 });
+
+test('main exits 2 when a file cannot be read', () => {
+  const lines = [];
+  assert.equal(main([MISSING], (line) => lines.push(line)), 2);
+  assert.equal(lines.length, 1);
+  assert.ok(lines[0].startsWith("check-c64-links: couldn't read the Markdown files: "), lines[0]);
+});

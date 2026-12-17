@@ -9,7 +9,7 @@
 // With no file it checks the Markdown files check-markdown.mjs checks. It lists the pages with a shallow, blobless git
 // clone of the repository, https://github.com/NCodeGroup/c64.git by default, into a temporary folder, and clones
 // nothing when no file holds such a link. Exit code: 0 for no problem, 1 for a link to a missing page, 2 when git
-// fails.
+// fails or a file can't be read.
 
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -118,8 +118,8 @@ export function listPages(repository = REPOSITORY) {
 
 /**
  * Checks argv's files, or the Markdown files Git lists, and returns the exit code: 0 for no problem, 1 for a link to a
- * missing page, 2 when git fails or an argument is wrong. "--repository <url or path>" names the repository whose pages
- * it lists.
+ * missing page, 2 when git fails, a file can't be read or an argument is wrong. "--repository <url or path>" names the
+ * repository whose pages it lists.
  */
 export function main(argv, log = console.log) {
   let repository = REPOSITORY;
@@ -144,7 +144,13 @@ export function main(argv, log = console.log) {
       return 2;
     }
   }
-  const links = findLinks(files);
+  let links;
+  try {
+    links = findLinks(files);
+  } catch (error) {
+    log(`check-c64-links: couldn't read the Markdown files: ${error.message}`);
+    return 2;
+  }
   if (links.length === 0) {
     log(`NCode C64 reference links: ${files.length} files, no link into NCode C64's references`);
     return 0;
