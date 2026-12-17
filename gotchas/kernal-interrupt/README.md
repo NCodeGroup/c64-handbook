@@ -115,10 +115,11 @@ Commodore's own KERNAL.
 
 ## Sources
 
-Each fact above from Bauer, West and Mäkelä or the CIA datasheet was read on 2026-12-17 in the NCode C64 page beside
-that source, which credits the source itself; each fact from C64-Wiki or the Programmer's Reference Guide was read that
-day in the source itself. Each source's entry in [the catalogue](../../sources/README.md) is linked first; the date on
-an entry's `Read:` line is the day the source itself was read for the catalogue, not the day these facts were read.
+Each fact above from Bauer, Giesel, West and Mäkelä or the CIA datasheet was read on 2026-12-17 in the NCode C64 page
+beside that source, which credits the source itself; each fact from C64-Wiki or the Programmer's Reference Guide was
+read that day in the source itself. Each source's entry in [the catalogue](../../sources/README.md) is linked first;
+the date on an entry's `Read:` line is the day the source itself was read for the catalogue, not the day these facts
+were read.
 
 - C64-Wiki, [Interrupt](../../sources/c64-wiki.md), [the page](https://www.c64-wiki.com/wiki/Interrupt),
   [Zeropage](https://www.c64-wiki.com/wiki/Zeropage) and [Jiffy clock](https://www.c64-wiki.com/wiki/Jiffy_clock),
@@ -134,6 +135,9 @@ an entry's `Read:` line is the day the source itself was read for the catalogue,
 - John West and Marko Mäkelä, [Documentation for the NMOS 65xx/85xx Instruction Set](../../sources/64doc.md) (64doc),
   1994-06-03, [64doc](https://ftp.funet.fi/pub/cbm/documents/chipdata/64doc), through
   [6510-interrupt-timing.md](https://github.com/NCodeGroup/c64/blob/HEAD/docs/references/6510-interrupt-timing.md).
+- Thomas Giesel, [The C64 PLA Dissected](../../sources/pla-dissected.md), revision 1.1, 2012-12-24,
+  [the PDF](https://mirrors.nic.funet.fi/pub/cbm/documents/chipdata/c64_pla_dissected_r1.1_a4ds.pdf), through
+  [c64-memory-map.md](https://github.com/NCodeGroup/c64/blob/HEAD/docs/references/c64-memory-map.md).
 - MOS 6526 Complex Interface Adapter (CIA) datasheet, [the catalogue entry](../../sources/mos-6526-cia-datasheet.md),
   recreated PDF, [mos_6526_cia_recreated.pdf](https://6502.org/documents/datasheets/mos/mos_6526_cia_recreated.pdf),
   through [cia-6526.md](https://github.com/NCodeGroup/c64/blob/HEAD/docs/references/cia-6526.md).
