@@ -8,6 +8,8 @@ cycles:
   bad-line-max: 43
   bad-line-in-snippet: 43
   bad-line-round: 20
+  bad-line-group-cpu: 461
+  bad-line-group: 504
 verified: [ncode-c64]
 ---
 
@@ -24,17 +26,16 @@ A bad line is a raster line from `$30` to `$F7` whose low 3 bits equal YSCROLL, 
 bit 4 of `$D011`, was set in some cycle of line `$30`. On a bad line the VIC-II reads the video matrix and the colour
 RAM in cycles 15 to 54, which is 40 cycles more than on a line that isn't bad. It pulls BA low 3 cycles before it takes
 the bus; in those 3 cycles the CPU may write, but it stops at its first read. A bad line stops the CPU for 40 to 43
-cycles. With DEN clear throughout line `$30` the vertical border never opens. All of this is Bauer's, not verified
-here.
+cycles. With DEN clear the vertical border never opens. All of this is Bauer's, not verified here.
 
 With YSCROLL 3, as in the snippet, the bad lines are every eighth line from 51 to 243.
 
 ## The trap: a loop that counts 63 cycles on every line
 
 The first band of the snippet is a loop whose round takes 63 cycles, one line's worth. Each round writes white and then
-black to `$D020`, the border colour, which draws a white stripe 48 pixels wide, and a round is 63 cycles
-long, so on a line of 63 cycles the stripe stays at the same place line after line. A bad line doesn't have 63 cycles
-for the CPU, so the stripe moves: it stands still between bad lines and jumps at each one.
+black to `$D020`, the border colour, which draws a white stripe 48 pixels wide, and a round is 63 cycles long, so on a
+line of 63 cycles the stripe stays at the same place line after line. A bad line doesn't have 63 cycles for the CPU, so
+the stripe moves: it stands still between bad lines and jumps at each one.
 
 ```asm
 trap    ldx #2
@@ -83,9 +84,9 @@ pixel shows, on lines 68 to 74; then after 297 on lines 76 to 82, after 137 on l
 the line. The bad lines 75 and 99 each show the stripe's end, and a long one: 75 is `1*345 0*39` and 99 is
 `1*369 0*15`; the bad lines 67, 83 and 91 are black. Lines 103 to 107 are black.
 
-In the second band, lines 108 to 146 are `0*169 1*48 0*167` on every line but the bad lines 115, 123, 131 and 139, which are
-`0*384`. All the other lines are black. The stripe stands still, and each bad line takes its 43 cycles without moving
-it.
+In the second band, lines 108 to 146 are `0*169 1*48 0*167` on every line but the bad lines 115, 123, 131 and 139,
+which are `0*384`. All the other lines are black. The stripe stands still, and each bad line takes its 43 cycles without
+moving it.
 
 The snippet sets DEN during line `$30` only, and clears it on the next line. DEN set in line `$30` gives the frame its
 bad lines. DEN clear after that keeps the vertical border closed, so the border colour fills the frame, and the stripe,
