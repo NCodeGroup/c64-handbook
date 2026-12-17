@@ -116,6 +116,24 @@ export function readFrontMatter(text) {
   return { chips: list('chips'), verified: list('verified') };
 }
 
+/** The two comment lines each snippet starts with, as ADR-1003 says. */
+export const SNIPPET_HEADER = Object.freeze(['; Copyright © NCode Group', '; SPDX-License-Identifier: MIT']);
+
+/**
+ * Says why a snippet doesn't start with SNIPPET_HEADER's two lines; a byte order mark and \r line endings are fine.
+ * @param {string} text The snippet's text.
+ * @returns {string} '' when its first two lines are SNIPPET_HEADER's, else the first line that differs.
+ */
+export function headerProblem(text) {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
+  for (let i = 0; i < SNIPPET_HEADER.length; i++) {
+    if (lines[i] !== SNIPPET_HEADER[i]) {
+      return `line ${i + 1} must be "${SNIPPET_HEADER[i]}" (ADR-1003), not "${lines[i] ?? '(no line)'}"`;
+    }
+  }
+  return '';
+}
+
 /**
  * Returns the VIC-II revisions to run a snippet on: the 6569, then each other revision the chips name.
  * @param {string[]} chips

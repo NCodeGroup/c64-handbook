@@ -14,12 +14,14 @@ import {
   compareFrames,
   fetchNcodeC64,
   findSnippets,
+  headerProblem,
   MODEL_REFUSAL,
   parseCycles,
   prgLoad,
   readFrontMatter,
   readPin,
   revisionsFor,
+  SNIPPET_HEADER,
   spawnWithin,
   startState,
   verifySnippet,
@@ -131,6 +133,27 @@ test('revisionsFor puts the 6569 first and adds each VIC-II revision chips names
   assert.deepEqual(revisionsFor(['6510']), ['6569']);
   assert.deepEqual(revisionsFor(['8565', '6510', '6569', '6581']), ['6569', '8565']);
   assert.deepEqual(revisionsFor(['8562', '6567R8']), ['6569', '6567R8', '8562']);
+});
+
+test('headerProblem names the first of the two header lines a snippet lacks', () => {
+  const [copyright, spdx] = SNIPPET_HEADER;
+  assert.equal(copyright, '; Copyright © NCode Group');
+  assert.equal(spdx, '; SPDX-License-Identifier: MIT');
+  assert.equal(headerProblem(`${copyright}\n${spdx}\n\n* = $c000\n`), '');
+  assert.equal(headerProblem(`\uFEFF${copyright}\r\n${spdx}\r\n`), '');
+  const sample = readFileSync(new URL('./verify-snippets-sample/border.asm', import.meta.url), 'utf8');
+  assert.equal(headerProblem(sample), '');
+  const line1 = `line 1 must be "${copyright}" (ADR-1003)`;
+  const line2 = `line 2 must be "${spdx}" (ADR-1003)`;
+  assert.equal(headerProblem('* = $c000\n'), `${line1}, not "* = $c000"`);
+  assert.equal(headerProblem(`${spdx}\n${copyright}\n`), `${line1}, not "${spdx}"`);
+  assert.equal(
+    headerProblem(`${copyright}\n; SPDX-License-Identifier: GPL-3.0-or-later\n`),
+    `${line2}, not "; SPDX-License-Identifier: GPL-3.0-or-later"`,
+  );
+  assert.equal(headerProblem(`${copyright} \n${spdx}\n`), `${line1}, not "${copyright} "`);
+  assert.equal(headerProblem(copyright), `${line2}, not "(no line)"`);
+  assert.equal(headerProblem(''), `${line1}, not ""`);
 });
 
 test('prgLoad reads the load address and refuses a bad PRG', () => {
