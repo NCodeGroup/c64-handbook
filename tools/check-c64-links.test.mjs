@@ -208,3 +208,59 @@ test('main counts links and files in the plural above one', () => {
     rmSync(folder, { recursive: true, force: true });
   }
 });
+
+// Returns "<line>:<page>" for each link referenceLinks finds in the lines, joined with eol.
+function found(lines, eol = '\n') {
+  return referenceLinks(lines.join(eol)).map((link) => `${link.line}:${link.page}`);
+}
+
+test('referenceLinks keeps a path with a malformed escape as written', () => {
+  assert.deepEqual(referenceLinks(`See ${REFERENCES}100%.md for the table.`), [
+    { line: 1, page: '100%.md', url: `${REFERENCES}100%.md` },
+  ]);
+});
+
+test('referenceLinks drops the punctuation that ends a sentence', () => {
+  const lines = [`See ${REFERENCES}cia-6526.md.`, `Or ${REFERENCES}sid-6581-8580.md;!`, `Not ${REFERENCES}...`];
+  assert.deepEqual(found(lines), ['1:cia-6526.md', '2:sid-6581-8580.md']);
+});
+
+test('referenceLinks reads CRLF line endings', () => {
+  const lines = ['```', `${REFERENCES}in-a-fence.md`, '```', `${REFERENCES}after.md`];
+  assert.deepEqual(found(lines, '\r\n'), ['4:after.md']);
+});
+
+test('referenceLinks skips a ~~~ fence, which a ``` line does not close', () => {
+  const lines = ['~~~', '```', `${REFERENCES}in-a-fence.md`, '~~~', `${REFERENCES}after.md`];
+  assert.deepEqual(found(lines), ['5:after.md']);
+});
+
+test('referenceLinks closes a fence only on a run at least as long as the one that opened it', () => {
+  const lines = ['````markdown', '```', `${REFERENCES}in-a-fence.md`, '```', '````', `${REFERENCES}after.md`];
+  assert.deepEqual(found(lines), ['6:after.md']);
+});
+
+test('referenceLinks keeps a fence open past a run with text after it', () => {
+  const lines = ['```', '``` text', `${REFERENCES}in-a-fence.md`, '```', `${REFERENCES}after.md`];
+  assert.deepEqual(found(lines), ['5:after.md']);
+});
+
+test('referenceLinks skips the rest of the text after a fence that never closes', () => {
+  const lines = [`${REFERENCES}before.md`, '```', `${REFERENCES}in-a-fence.md`];
+  assert.deepEqual(found(lines), ['1:before.md']);
+});
+
+test('main exits 2 when git cannot list the Markdown files', () => {
+  // GIT_DIR names a folder that holds no repository, so git ls-files fails wherever the tests run.
+  const saved = process.env.GIT_DIR;
+  process.env.GIT_DIR = MISSING;
+  try {
+    const lines = [];
+    assert.equal(main([], (line) => lines.push(line)), 2);
+    assert.equal(lines.length, 1);
+    assert.ok(lines[0].startsWith("check-c64-links: couldn't list the Markdown files with git ls-files: "), lines[0]);
+  } finally {
+    if (saved === undefined) delete process.env.GIT_DIR;
+    else process.env.GIT_DIR = saved;
+  }
+});
