@@ -1,6 +1,6 @@
 ---
 name: teardowns
-description: Use when studying or reproducing how a Commodore 64 demo does an effect, such as lft's Nine with its sprite DMA timing, sprite crunch, sprite pointer and background-colour splits and the ghostbyte, or when looking for what C64 Handbook says about lft's Rodents in the Attic. Points at C64 Handbook's teardowns and their verified 64tass snippets.
+description: Use when studying how lft's Nine, a Commodore 64 demo, does its effects, such as its sprite DMA timing, sprite crunch, sprite pointer and background-colour splits and the ghostbyte, or when looking for what C64 Handbook says about lft's Rodents in the Attic. Points at C64 Handbook's teardowns and the verified 64tass snippets of Nine's sprite DMA timing and ghostbyte.
 ---
 
 # Teardowns
@@ -18,7 +18,8 @@ Each link below is relative to this skill's folder, `${CLAUDE_SKILL_DIR}`.
 - [Nine](../../teardowns/nine/README.md): how lft's demo Nine times its sprite DMA around the VIC-II's three-cycle
   warning, makes sprites three times their height by sprite crunch, switches every sprite pointer with one write
   to `$D018`, places its `$D021` splits, finds the VIC-II's revision and uses the invalid mode `$70` with the
-  ghostbyte.
+  ghostbyte. Only the sprite DMA timing and the ghostbyte have snippets: the article describes the other techniques
+  from the write-up, and nothing verifies them.
   - [sprite-dma.asm](../../teardowns/nine/sprite-dma.asm): sprite DMA taking cycles from a timed loop, and the
     neighbours that keep a sprite's timing as it comes and goes.
   - [ghostbyte.asm](../../teardowns/nine/ghostbyte.asm): the ghostbyte in a display window with no bad line, and
