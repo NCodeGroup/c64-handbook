@@ -20,6 +20,7 @@ import {
   readFrontMatter,
   readPin,
   revisionsFor,
+  spawnWithin,
   startState,
   verifySnippet,
 } from './verify-snippets.mjs';
@@ -365,4 +366,13 @@ test('fetchNcodeC64 refuses a cache folder other users can reach', { skip: proce
   chmodSync(cache, 0o777);
   const pin = { commit: 'f'.repeat(40), url: 'file:///nowhere' };
   assert.throws(() => fetchNcodeC64(pin, cache), /lets other users in: its mode is 777, so NCode C64 isn't run/);
+});
+
+test('spawnWithin stops a command that takes too long, naming it', () => {
+  const slow = spawnWithin(process.execPath, ['-e', 'setTimeout(() => {}, 30000)'], { timeout: 500 });
+  assert.match(slow.failure, / -e setTimeout\(\(\) => \{\}, 30000\) took over 0\.5 seconds and was stopped$/);
+  const quick = spawnWithin(process.execPath, ['-e', 'process.exit(3)'], { timeout: 30000 });
+  assert.deepEqual({ status: quick.status, failure: quick.failure }, { status: 3, failure: '' });
+  const missing = spawnWithin(join(temporary(), 'missing'), [], { timeout: 30000 });
+  assert.match(missing.failure, /^couldn't run .*missing: /);
 });

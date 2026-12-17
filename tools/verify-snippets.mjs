@@ -381,17 +381,41 @@ export const CACHE = join(homedir(), '.cache', 'verify-snippets-ncode-c64');
 
 const READY = '.verify-snippets-ready';
 
+/** How long one step of fetching NCode C64, a git command or its tools/fetch-assets.mjs, may take: 5 minutes. */
+export const FETCH_TIMEOUT_MS = 300000;
+
+/** How long one run of the assembler or of NCode C64's runner may take: 1 minute. */
+export const RUN_TIMEOUT_MS = 60000;
+
 /**
- * Runs a command and returns its output, or throws when it can't run or fails.
+ * Runs a command with `spawnSync`, and stops it with SIGKILL once `timeout` milliseconds pass.
+ * @param {string} command
+ * @param {string[]} args
+ * @param {{ cwd?: string, timeout: number }} options
+ * @returns {{ status: number | null, stdout: string, stderr: string, failure: string }} `failure` is '' when the
+ *   command ran to its end, whatever its exit code, else why it didn't, naming the command.
+ */
+export function spawnWithin(command, args, { cwd, timeout }) {
+  const result = spawnSync(command, args, { cwd, encoding: 'utf8', timeout, killSignal: 'SIGKILL' });
+  const shown = [command, ...args].join(' ');
+  let failure = '';
+  if (result.error?.code === 'ETIMEDOUT') failure = `${shown} took over ${timeout / 1000} seconds and was stopped`;
+  else if (result.error) failure = `couldn't run ${shown}: ${result.error.message}`;
+  return { status: result.status, stdout: result.stdout ?? '', stderr: result.stderr ?? '', failure };
+}
+
+/**
+ * Runs a command and returns its output, or throws when it can't run, takes over `FETCH_TIMEOUT_MS` or fails.
  * @param {string} command
  * @param {string[]} args
  * @param {string} cwd
  * @returns {string} The command's standard output.
  */
 function run(command, args, cwd) {
-  const result = spawnSync(command, args, { cwd, encoding: 'utf8' });
-  if (result.error || result.status !== 0) {
-    const reason = result.error ? result.error.message : (result.stderr.trim() || result.stdout.trim());
+  const result = spawnWithin(command, args, { cwd, timeout: FETCH_TIMEOUT_MS });
+  if (result.failure !== '') throw new Error(`${result.failure} (in ${cwd})`);
+  if (result.status !== 0) {
+    const reason = result.stderr.trim() || result.stdout.trim();
     throw new Error(`${command} ${args.join(' ')} failed in ${cwd}: ${reason}`);
   }
   return result.stdout;
@@ -475,9 +499,9 @@ export function fetchNcodeC64({ commit, url }, cache = CACHE) {
 function runAssembler(assembler, asm, prg) {
   const options = ['--quiet', '--output', prg, asm];
   const result = assembler.endsWith('.mjs')
-    ? spawnSync(process.execPath, [assembler, ...options], { encoding: 'utf8' })
-    : spawnSync(assembler, options, { encoding: 'utf8' });
-  if (result.error) return `couldn't run ${assembler}: ${result.error.message}`;
+    ? spawnWithin(process.execPath, [assembler, ...options], { timeout: RUN_TIMEOUT_MS })
+    : spawnWithin(assembler, options, { timeout: RUN_TIMEOUT_MS });
+  if (result.failure !== '') return result.failure;
   if (result.status !== 0) return result.stderr.trim() || result.stdout.trim() || `exited with code ${result.status}`;
   return '';
 }
@@ -492,9 +516,9 @@ function runAssembler(assembler, asm, prg) {
  */
 function runNcodeC64(folder, start, trace, frame) {
   const args = ['tools/trace.mjs', '--start', start, '--out', trace, '--frame', frame];
-  const result = spawnSync(process.execPath, args, { cwd: folder, encoding: 'utf8' });
-  if (result.error) return { status: 1, stderr: result.error.message };
-  return { status: result.status ?? 1, stderr: result.stderr ?? '' };
+  const result = spawnWithin(process.execPath, args, { cwd: folder, timeout: RUN_TIMEOUT_MS });
+  if (result.failure !== '') return { status: 1, stderr: result.failure };
+  return { status: result.status ?? 1, stderr: result.stderr };
 }
 
 /**
