@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 // Checks the links into NCode C64's references: each https://github.com/NCodeGroup/c64/blob/HEAD/docs/references/
-// link in a Markdown file names a page that exists on NCodeGroup/c64's default branch, as ADR-1006 asks (#14).
+// link in a Markdown file names a page that exists on NCodeGroup/c64's default branch, as ADR-1006 asks.
 // node .template/check-markdown.mjs skips every link with a scheme, so it never sees these links. Fenced code and
 // inline code are skipped, as check-markdown.mjs skips them.
 // Usage: node tools/check-c64-links.mjs [--repository <url or path>] [<file>...]

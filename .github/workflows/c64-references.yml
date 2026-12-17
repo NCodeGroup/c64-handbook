@@ -1,7 +1,7 @@
 name: NCode C64 references
 
 # Checks that each link into NCode C64's references names a page that NCodeGroup/c64's default branch holds, as
-# ADR-1006 asks (#14). NCodeGroup/c64 can move or rename a page with no change here, so it also runs each Monday.
+# ADR-1006 asks. NCodeGroup/c64 can move or rename a page with no change here, so it also runs each Monday.
 on:
   push:
     branches: [main]
