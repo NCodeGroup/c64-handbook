@@ -28,3 +28,10 @@ it fails when a link into NCode C64's references, which has the shape
 `https://github.com/NCodeGroup/c64/blob/HEAD/docs/references/<page>`, names a page that `NCodeGroup/c64`'s default
 branch doesn't hold, as [ADR-1006](decisions/1006-the-handbook-links-ncode-c64s-references-and-never-copies-them.md)
 asks ([#14](https://github.com/NCodeGroup/c64-handbook/issues/14)).
+
+`.github/workflows/verify-snippets.yml` runs `node tools/verify-snippets.mjs` on every pull request: it assembles each
+snippet with 64tass, runs it headless on NCode C64 at the commit the submodule `tools/ncode-c64` pins, which Dependabot
+moves, on the 6569 and each other VIC-II revision its article's `chips` names, and fails when the last whole frame or
+the cycle count differs from the snippet's test, as
+[ADR-1008](decisions/1008-snippets-are-verified-on-ncode-c64-against-a-frame-or-a-cycle-count.md) records
+([#4](https://github.com/NCodeGroup/c64-handbook/issues/4)).

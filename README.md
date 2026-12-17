@@ -12,7 +12,7 @@ This repository is public for transparency and doesn't take outside contribution
 
 ## What It Covers
 
-C64 Handbook is guides, techniques, gotchas, tools and teardowns of demos for programming the Commodore 64, for games, demos, applications, music and sound, graphics, sprites, I/O and speed. It is written for programmers who know 6502 assembly, and for the coding agents they work with. It holds snippets and references, never whole programs: each article sits beside its snippets, and every snippet is written for the handbook and verified in CI by assembling it with 64tass and running it headless on NCode C64, with the tool [#4](https://github.com/NCodeGroup/c64-handbook/issues/4) plans. [docs/designs/handbook.md](docs/designs/handbook.md) is the handbook's design, and links each decision record it builds on.
+C64 Handbook is guides, techniques, gotchas, tools and teardowns of demos for programming the Commodore 64, for games, demos, applications, music and sound, graphics, sprites, I/O and speed. It is written for programmers who know 6502 assembly, and for the coding agents they work with. It holds snippets and references, never whole programs: each article sits beside its snippets, and every snippet is written for the handbook and verified in CI by assembling it with 64tass and running it headless on NCode C64, with `tools/verify-snippets.mjs`, as [ADR-1008](docs/decisions/1008-snippets-are-verified-on-ncode-c64-against-a-frame-or-a-cycle-count.md) records. [docs/designs/handbook.md](docs/designs/handbook.md) is the handbook's design, and links each decision record it builds on.
 
 ## Provenance
 
