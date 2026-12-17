@@ -34,8 +34,8 @@ This is Bauer's, not verified here. A sprite's Y position is one less than the f
 checks that: the snippet's sprite 0 has Y position 70, and the frame shows it on lines 71 to 91, 21 lines.
 
 Cadaver adds that a sprite's Y position may be written as soon as its previous use has started, without cutting that
-use, while its X position, colour or shape written while the old use is still drawn changes what is drawn. This is
-Cadaver's, not verified here.
+use, while a shape or colour written while the old use is still drawn changes what is drawn. This is Cadaver's, not
+verified here.
 
 ## Sorting the sprites by Y
 
@@ -76,8 +76,9 @@ when    lda ysorted-8,x         ; the Y position of the last use of sprite x mod
 
 By the rule that the Y position starts a use, and the use runs 21 lines, a new use's Y position must be at least 21
 more than the old one's. Cadaver gives the same limit: a multiplexer rejects a sprite less than 21 lines below the last
-use of the sprite it would take, or wrong graphics show. The Y position may be written early, but the X position, colour and shape must wait for the old use to end. Both
-are the sources', not verified here.
+use of the sprite it would take, or wrong graphics show. Cadaver also says that the Y position may be written early,
+but a shape or colour must wait for the old use to end. Both are the sources', not verified here. The snippet writes
+both positions together, after the old use's last line.
 
 In the snippet each sprite's two uses are 30 apart in Y: 70 + 3n and 100 + 3n. The reuse of sprite n is asked for line
 92 + 3n, 8 lines before line 100 + 3n, whose cycles 55 and 56 must find the new Y position. The frame checks that this
