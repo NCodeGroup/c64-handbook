@@ -26,9 +26,9 @@ is lft's. A reader who wants the demo's techniques finds them there.
 No transcript or written account of the explanation was available to the author of this teardown: the page gives
 none, and it names none of the techniques the video explains. So this teardown names none of them either, and claims
 nothing about how the demo makes its effects. Its front matter says the same: it names no chip, no video standard and
-no cycle count, and its `verified` lists `sources`, as
+no cycle count, and its `verified` lists `sources` only, as
 [ADR-1002](../../docs/decisions/1002-each-articles-front-matter-states-its-chips-video-standard-cycles-and-verification.md)
-has an article with no snippet do.
+requires for an article that has no snippet.
 
 No snippet sits beside this article. A snippet reproduces a technique from an explanation of how it works, never from
 a production's program file or a disassembly of it, as
