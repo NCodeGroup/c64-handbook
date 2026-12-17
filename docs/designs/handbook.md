@@ -71,7 +71,7 @@ its record say what the handbook does about that.
 | Failure | Impact | Detection | Response |
 | --- | --- | --- | --- |
 | NCode C64's runner refuses a revision an article names | The article's snippet can't be verified on it | CI fails, naming the snippet and the revision ([#4](https://github.com/NCodeGroup/c64-handbook/issues/4)) | The article narrows chips, or waits until NCode C64 accepts the revision |
-| A page of NCode C64's references moves | A link in an article breaks | No check: the Markdown check skips links with a scheme | The link is fixed in the article |
+| A page of NCode C64's references moves | A link in an article breaks | `node tools/check-c64-links.mjs` fails in CI on the next pull request or the weekly run, naming the file, the line and the link ([#14](https://github.com/NCodeGroup/c64-handbook/issues/14)) | The link is fixed in the article |
 | A pinned commit moves and a snippet's result changes | The expectation no longer matches | CI fails on the pull request that moves the pin | The snippet or its expectation is fixed in that pull request |
 
 ## Decisions

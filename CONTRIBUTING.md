@@ -19,9 +19,9 @@ Once in each clone, run `git config core.hooksPath .githooks`. It turns on `.git
 | Task | Command |
 | --- | --- |
 | Build | none |
-| Test | none yet |
+| Test | `node --test tools/` |
 
-There are no commands yet. When the project gets them, add them here, under Commands in `AGENTS.md`, and to CI.
+The test command runs the tests of the tools in `tools/`, and CI runs it. When the project gets a build command, or another test command, add it here, under Commands in `AGENTS.md`, and to CI.
 
 ## Make a Change
 
