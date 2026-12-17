@@ -94,52 +94,55 @@ hardware.
 
 ## Triple-height sprites by sprite crunch
 
-This technique is described from the write-up, and nothing here verifies it. In the part of Nine in the upper border,
-four sprites are crunched once, just after they appear. A sprite's height is doubled by its bit in `$D017`, and a sprite
-crunch is clearing that bit in cycle 15 of a line, on a line where the sprite's data counter wouldn't advance: in cycle
-16 the VIC-II then sets the counter's base to a mix of the old base and the counter, instead of the counter alone. The
-counter advances by 1 for each of the 3 bytes the sprite fetches on a line, and the sprite's DMA ends when the counter's
-base reaches 63.
+This technique is described from the write-up, and nothing here verifies it. A sprite's height is doubled by its
+bit in `$D017`, and sprite crunch is a trick with that bit. A sprite's data counter counts up by 1 for each of the
+3 bytes it fetches on a line, and its DMA stops when the counter's base reaches 63. When the CPU clears the bit in
+cycle 15 of a line on which the counter base wouldn't be reloaded from the counter, the VIC-II in cycle 16 loads
+the base with a mix of the old base and the counter instead.
 
-After the crunch the sprite's internal address counters are unaligned. They advance by 3 a line, and wrap around twice
-before the sprite ends, so each sprite is three times its height, and the timed code writes nothing to the Y registers,
-`$D001`, `$D003` and so on to `$D00F`, to get it. Left alone, each sprite would show its graphics three times, one byte
-further on at each wrap, so Nine changes the sprite pointers on the way.
+Nine crunches each of four sprites a single time, in the part of the demo in the upper border, on the first lines of
+its display. That leaves the sprite's counters out of step: they climb by 3 a line, and wrap around twice before the
+sprite ends. Each sprite therefore comes out three times its height, and the timed code needs no writes to the Y
+registers, `$D001`, `$D003` and so on to `$D00F`, to stretch it. The three passes fetch the same graphics, a byte
+further on at each wrap, so Nine changes the sprite pointers while the sprites are drawn.
 
 ## Every sprite pointer in one write to $D018
 
-This technique is described from the write-up, and nothing here verifies it. A sprite's pointer is read from the video
-matrix that `$D018` places, at its offset `$3F8` plus the sprite's number. So the sprite pointers lie in the part of
-video memory that is otherwise used for characters, and the write to `$D018` that moves the characters moves them too.
-With sets of pointers prepared at different places, one write to `$D018` changes all the sprites' pointers at once.
+This technique is described from the write-up, and nothing here verifies it. A sprite's pointer is a byte in the
+video matrix that `$D018` places, at offset `$3F8` plus the sprite's number. The video matrix is the part of video
+memory that otherwise serves the characters, so moving it with `$D018` moves every sprite pointer at once. Nine
+prepares sets of pointers at different places and chooses between them with one write to `$D018`, instead of
+writing the pointers of the crunched sprites one by one.
 
-Nine writes `$D018` twice down the device, near its top and near its bottom. That makes three sections, and gives each
-line a row of its own. The writes fit on lines where the idle-graphics pattern repeats the line above, so the ghostbyte
-needs no update there.
+It makes that write twice in the part of Nine that the write-up calls the device, once near its top and once near
+its bottom. The two writes cut the crunched sprites into three sections, so that each line draws a row of data of
+its own. A write takes the place of a ghostbyte update on a line where the idle-graphics pattern repeats the line
+above, so the ghostbyte loses nothing by it.
 
 ## The one-pixel delay of a $D021 split, and the 8565's grey dot
 
-This technique is described from the write-up, and nothing here verifies it. The three low bits of `$D016` are XSCROLL,
-which delays the graphics by 0 to 7 pixels: from 0, far left, to 7, far right. They set the horizontal scroll of text,
-and so of the ghostbyte. A background split, made by writing `$D021` in the middle of a line, takes effect one pixel
-late, lined up with scroll position 1.
+This technique is described from the write-up, and nothing here verifies it. XSCROLL, the three low bits of
+`$D016`, moves the graphics right by 0 to 7 pixels, and so the ghostbyte too: 0 is the far left and 7 the far right.
+A split of the background colour, made by writing `$D021` partway along a line, takes effect one pixel later than
+the write would suggest, at the place scroll position 1 puts the graphics.
 
-The 8565 is the newer VIC-II, and the write-up says each colour split on it comes with a grey dot half a pixel wide, and
-splits lined up one under another make a thin grey stripe. C64-Wiki says the 856x VIC-IIs, the 8565 and the 8562, show
-grey dots. The 8565 is named here as the write-up names it. Nothing here is verified on it, since NCode C64's runner
-accepts the 6569 alone, so neither the dot nor the delay is shown by a snippet.
+The 8565 is the newer VIC-II. On it, the write-up says, every colour split brings a grey dot half a pixel wide, and
+splits stacked one under another join their dots into a thin grey stripe. C64-Wiki likewise lists grey dots for the
+856x VIC-IIs, the 8565 and the 8562. The 8565 is named here as the write-up names it, and nothing here is verified
+on it, since NCode C64's runner accepts the 6569 alone, so no snippet shows the dot or the delay.
 
-Nine hides the dots behind the gaps in its sprite graphics that hide its background splits. That works at seven of the
-eight scroll positions. At position 0 the split must come one cycle earlier relative to the sprites, while the mode
-switch that changes the ghostbyte at the first digit's left edge can't move, so Nine has a second version of its timed
-code.
+Nine hides the dots in the gaps of its sprite graphics, the same gaps that hide its background splits, and this
+works at seven of the eight scroll positions. At position 0 the split has to move one cycle earlier relative to the
+sprites. The mode switch that changes the ghostbyte at the first digit's left edge can't move with it, so Nine
+keeps a second version of the timed code for that position.
 
 ## Finding the VIC-II's revision
 
-This technique is described from the write-up, and nothing here verifies it. The VIC-II's revisions differ by one cycle
-in the delay of their pixel pipeline. Nine finds out which revision it runs on at start-up, with the sprite collision
-detection, and adjusts its timing by one more cycle. With both adjustments, the scroll position and the revision, it
-needs three versions of its timed code. The write-up's method is not reproduced here.
+This technique is described from the write-up, and nothing here verifies it. The pixel pipeline of the VIC-II
+differs by one cycle in delay between its revisions, and Nine's timing has to match the one it runs on. At start-up
+Nine works out the revision with sprite collision detection, and shifts its timing by one more cycle where needed.
+Combined with the adjustment for scroll position 0, this takes three versions of the timed code in all. The
+write-up's method is not reproduced here.
 
 ## The ghostbyte and the invalid mode $70
 
@@ -150,9 +153,10 @@ and shows them in the current mode as if every character were 0. In text mode an
 colour and a 1 bit shows black. That one byte, repeated along each line, is the ghostbyte. The three invalid modes, ECM
 set with BMM or MCM, show black only.
 
-Nine writes the invalid mode `$70` to `$D011`, not ECM, `$50`. For the ghostbyte `$70` behaves as ECM, which the effect
-needs. At a scroll position other than 0 a gap opens at the screen's left edge, before the first ghostbyte, where the
-background colour shows, perhaps already the first digit's colour. The invalid mode covers that gap.
+Nine writes the invalid mode `$70` to `$D011` instead of ECM, `$50`. For the ghostbyte the two act the same, and the
+effect needs that. They differ at the left edge. At any scroll position but 0, XSCROLL opens a gap there, in front
+of the first ghostbyte, and the background colour shows in it, which may already be the colour of the first digit.
+In `$70` that gap is black, so the invalid mode hides it.
 
 [ghostbyte.asm](ghostbyte.asm) shows it. It writes `%11110000` to `$3FFF` and `%11001100` to `$39FF`, sets the
 background colour to white and the border colour to blue, and writes `$0C` to `$D016`: 40 columns and XSCROLL 4, so a
