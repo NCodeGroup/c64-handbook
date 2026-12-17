@@ -44,6 +44,14 @@ export const VIC_II = Object.freeze(['6569', '6567R8', '6567R56A', '8565', '8562
 /** The cycle a run stops at: five whole 6569 frames after the start. */
 export const STOP_CYCLES = 100000;
 
+/**
+ * What NCode C64's runner prints when its start state names a VIC-II model it can't run: `tools/trace.mjs` prints the
+ * error of `parseC64StartState` in `packages/core/src/headless/c64-start-state.ts`, `start state: model: must be
+ * "6569"`, as read at bb93a79b52845b3e01a127732f8e150620af2a65, the commit tools/ncode-c64 pinned on 2026-12-16. A
+ * failed run whose error holds it is a refused revision; any other is a failed run.
+ */
+export const MODEL_REFUSAL = 'start state: model:';
+
 const HEADER_ADDRESS = 0x8000;
 const HEADER_END = 0x8008;
 const CBM80 = Object.freeze([0xc3, 0xc2, 0xcd, 0x38, 0x30]);
@@ -334,7 +342,7 @@ export function verifySnippet(snippet, { workDir, assemble, runTrace }) {
     writeFileSync(start, startState({ model: revision, address: load.address, prgFile: `${name}.prg` }));
     const run = runTrace(start, trace, frame);
     if (run.status !== 0) {
-      if (run.stderr.includes('start state: model:')) {
+      if (run.stderr.includes(MODEL_REFUSAL)) {
         failures.push(
           `${snippet.label}: the pinned NCode C64 refuses VIC-II revision ${revision}, which its article's chips names`,
         );

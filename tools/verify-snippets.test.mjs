@@ -14,6 +14,7 @@ import {
   compareFrames,
   fetchNcodeC64,
   findSnippets,
+  MODEL_REFUSAL,
   parseCycles,
   prgLoad,
   readFrontMatter,
@@ -34,14 +35,14 @@ if (readFileSync(args.at(-1), 'utf8').includes('ERROR')) {
 writeFileSync(args[args.indexOf('--output') + 1], Uint8Array.from([0, 192, 169, 2, 141, 32, 208, 76, 5, 192]));
 `;
 
-// A stand-in for NCode C64's tools/trace.mjs: refuses every model but the 6569, as the pinned runner does, and writes
-// the trace's opcode fetches and the all-red frame that the PRG above gives.
+// A stand-in for NCode C64's tools/trace.mjs: refuses every model but the 6569 with MODEL_REFUSAL, as the pinned runner
+// does, and writes the trace's opcode fetches and the all-red frame that the PRG above gives.
 const FAKE_TRACE = `import { readFileSync, writeFileSync } from 'node:fs';
 const args = process.argv.slice(2);
 const value = (name) => args[args.indexOf(name) + 1];
 const start = JSON.parse(readFileSync(value('--start'), 'utf8'));
 if (start.model !== '6569') {
-  console.error('trace: start state: model: must be "6569"');
+  console.error('trace: ${MODEL_REFUSAL} must be "6569"');
   process.exit(1);
 }
 const at = (offset) => (start.inject[1].address + offset).toString(16).padStart(4, '0');
