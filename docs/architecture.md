@@ -22,3 +22,9 @@ project's build and test commands once it has them. Releases are tagged when `AG
 `tag+release`, as
 [ADR-0016](decisions/project-template/0016-releases-are-tagged-and-published-when-their-pull-request-merges.md)
 records.
+
+`.github/workflows/c64-references.yml` runs `node tools/check-c64-links.mjs` on every pull request and each Monday:
+it fails when a link into NCode C64's references, which has the shape
+`https://github.com/NCodeGroup/c64/blob/HEAD/docs/references/<page>`, names a page that `NCodeGroup/c64`'s default
+branch doesn't hold, as [ADR-1006](decisions/1006-the-handbook-links-ncode-c64s-references-and-never-copies-them.md)
+asks ([#14](https://github.com/NCodeGroup/c64-handbook/issues/14)).
