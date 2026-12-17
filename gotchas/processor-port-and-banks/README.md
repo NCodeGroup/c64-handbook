@@ -28,12 +28,14 @@ cartridge in the machine, these values of `$01` give the CPU, by Giesel's accoun
 | `$33` | BASIC | character ROM, for reads | KERNAL |
 
 A write to a ROM's area goes to the RAM under it, so a program can write under a ROM and read it back once the ROM is
-switched out. The same holds for the I/O registers, and that is the first trap: with `$01` at `$34` the CPU sees RAM at
-`$D000`, so a write to `$D020` goes to RAM and the border colour doesn't change. The snippet sets `$01` to `$34` on
+switched out. The RAM under the I/O registers is reached the same way, once they are switched out, and that is the
+first trap: with `$01` at `$34` the CPU sees RAM at `$D000`, so a write to `$D020` goes to RAM and the border colour
+doesn't change. The snippet sets `$01` to `$34` on
 line 60 and writes yellow to `$D020`: the border stays black. Much later, on line 230, it switches `$01` to `$34`
 again, reads the yellow still in the RAM under `$D020`, switches the I/O back and writes it to the register, and the
 border turns yellow. The fix is to keep `$01` at `$35` or `$37` while a program writes to the chip registers. The table
-is the source's, not verified here, except for the `$34` and `$35` rows, which the frame shows at work.
+is the source's, not verified here, except for the `$D000` column of the `$34` and `$35` rows, which the frame shows at
+work.
 
 ## Which bank the VIC-II sees
 
