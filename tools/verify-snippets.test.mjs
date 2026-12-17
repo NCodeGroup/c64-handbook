@@ -5,8 +5,8 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { homedir, tmpdir } from 'node:os';
-import { join } from 'node:path';
-import test from 'node:test';
+import { dirname, join } from 'node:path';
+import test, { after } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   CACHE,
@@ -52,9 +52,13 @@ writeFileSync(value('--out'), ['#ncode-c64-trace {}', ...fetches, '120 b s ' + a
 writeFileSync(value('--frame'), ['#ncode-c64-frame 384 284 16 104', ...Array(284).fill('2*384'), ''].join('\\n'));
 `;
 
-/** A temporary folder for one test. */
+/** The one folder every test's temporary folders go in, removed once the file's tests end. */
+const TEMPORARY = mkdtempSync(join(tmpdir(), 'verify-snippets-test-'));
+after(() => rmSync(TEMPORARY, { recursive: true, force: true, maxRetries: 3 }));
+
+/** A temporary folder for one test, inside TEMPORARY. */
 function temporary() {
-  return mkdtempSync(join(tmpdir(), 'verify-snippets-test-'));
+  return mkdtempSync(join(TEMPORARY, 'folder-'));
 }
 
 /** Writes the stand-ins into a new folder: fake-64tass.mjs and tools/trace.mjs, as a checkout of NCode C64 has it. */
@@ -375,4 +379,8 @@ test('spawnWithin stops a command that takes too long, naming it', () => {
   assert.deepEqual({ status: quick.status, failure: quick.failure }, { status: 3, failure: '' });
   const missing = spawnWithin(join(temporary(), 'missing'), [], { timeout: 30000 });
   assert.match(missing.failure, /^couldn't run .*missing: /);
+});
+
+test('temporary makes each folder inside the one the file removes once its tests end', () => {
+  assert.equal(dirname(temporary()), TEMPORARY);
 });
