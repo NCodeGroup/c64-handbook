@@ -35,6 +35,6 @@ wait    cmp $d012               ; wait for the table's next line
 
 ; $d012 reads the line's low 8 bits, so after line 170 it first reads 55 on line 311
 lines   .byte 50, 110, 170, 55
-; $10 sets DEN after line $30, so no line is a bad line, and the window of 24 lines opens at line 55; $50 adds ECM; $70
-; adds BMM too, an invalid mode; $00 clears DEN before the next frame's line $30
+; $10 sets DEN after line $30, so no line is a bad line, and the window of 24 rows (192 lines) opens at line 55; $50
+; adds ECM; $70 adds BMM too, an invalid mode; $00 clears DEN before the next frame's line $30
 modes   .byte $10, $50, $70, $00

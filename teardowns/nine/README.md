@@ -137,7 +137,8 @@ This technique is described from the write-up, and nothing here verifies it. Thr
   turn their dots into a thin grey stripe. C64-Wiki lists grey dots for the 856x VIC-IIs, the 8565 and the 8562.
 
 The 8565 is named here as the write-up names it. Nothing here is verified on it, since NCode C64's runner accepts
-the 6569 alone, so no snippet shows the delay or the dots.
+the 6569 alone, so no snippet shows the delay or the dots; [NCodeGroup/c64#320](https://github.com/NCodeGroup/c64/issues/320)
+tracks the runner accepting each VIC-II model.
 
 Nine keeps a second version of its timed code for scroll position 0, and the reason is where the dot falls. Nine
 hides the dots in the gaps of its sprite graphics, the gaps that already cover its splits. Those gaps line up with
