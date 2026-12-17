@@ -1,6 +1,6 @@
 ---
 name: teardowns
-description: Use when studying or reproducing how a Commodore 64 demo does an effect, such as lft's Nine with its sprite DMA timing, sprite crunch, sprite pointer and border-colour splits and the ghostbyte, or when looking for what C64 Handbook says about lft's Rodents in the Attic. Points at C64 Handbook's teardowns and their verified 64tass snippets.
+description: Use when studying or reproducing how a Commodore 64 demo does an effect, such as lft's Nine with its sprite DMA timing, sprite crunch, sprite pointer and background-colour splits and the ghostbyte, or when looking for what C64 Handbook says about lft's Rodents in the Attic. Points at C64 Handbook's teardowns and their verified 64tass snippets.
 ---
 
 # Teardowns
