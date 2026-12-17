@@ -9,7 +9,7 @@
 // With no file it checks the Markdown files check-markdown.mjs checks. It lists the pages with a shallow, blobless git
 // clone of the repository, https://github.com/NCodeGroup/c64.git by default, into a temporary folder, and clones
 // nothing when no file holds such a link. Exit code: 0 for no problem, 1 for a link to a missing page, 2 when git
-// fails or a file can't be read.
+// fails, a file can't be read or an argument is wrong.
 
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
