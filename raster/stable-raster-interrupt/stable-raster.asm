@@ -10,7 +10,7 @@
 
 start   sei                     ; no interrupt until the vectors are set
         lda #$2f
-        sta $00                 ; the processor port's data direction: bits 0 to 2 are outputs
+        sta $00                 ; the processor port's data direction: bits 0 to 3 and 5 are outputs
         lda #$35
         sta $01                 ; RAM under the KERNAL at $e000 to $ffff, I/O at $d000
         lda #$7f
