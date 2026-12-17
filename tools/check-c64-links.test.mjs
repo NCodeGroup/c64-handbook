@@ -1,0 +1,150 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: MIT
+
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import test from 'node:test';
+import { REFERENCES, checkReferenceLinks, findLinks, listPages, main, referenceLinks } from './check-c64-links.mjs';
+
+// Writes each { <name>: <text> } entry as a file in a new temporary folder and returns the folder. The tests write
+// their fixture files at run time, so no committed file holds a link to a missing page.
+function fixture(files) {
+  const folder = mkdtempSync(join(tmpdir(), 'check-c64-links-'));
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(folder, name), text);
+  return folder;
+}
+
+test('referenceLinks finds each link with its line and page', () => {
+  const text = [
+    '# Raster interrupts',
+    '',
+    `See [the VIC-II](${REFERENCES}vic-ii-models.md#timing) and <${REFERENCES}cia-6526.md>.`,
+    `A bare link to ${REFERENCES}formats/crt%20v2.md, too.`,
+  ].join('\n');
+  assert.deepEqual(referenceLinks(text), [
+    { line: 3, page: 'vic-ii-models.md', url: `${REFERENCES}vic-ii-models.md` },
+    { line: 3, page: 'cia-6526.md', url: `${REFERENCES}cia-6526.md` },
+    { line: 4, page: 'formats/crt v2.md', url: `${REFERENCES}formats/crt%20v2.md` },
+  ]);
+});
+
+test('referenceLinks skips fenced code and inline code', () => {
+  const text = ['```text', `${REFERENCES}in-a-fence.md`, '```', `Link a page as \`${REFERENCES}<page>.md\`.`].join('\n');
+  assert.deepEqual(referenceLinks(text), []);
+});
+
+test('referenceLinks leaves out links to other places', () => {
+  const text = [
+    '[The folder](https://github.com/NCodeGroup/c64/tree/HEAD/docs/references)',
+    '[A pinned page](https://github.com/NCodeGroup/c64/blob/main/docs/references/cia-6526.md)',
+    '[The readme](https://github.com/NCodeGroup/c64/blob/HEAD/README.md)',
+  ].join('\n');
+  assert.deepEqual(referenceLinks(text), []);
+});
+
+test('checkReferenceLinks names each link to a missing page', () => {
+  const folder = fixture({ 'article.md': `[ok](${REFERENCES}vic-ii-models.md)\n[gone](${REFERENCES}vic-ii-renamed.md)\n` });
+  try {
+    const file = join(folder, 'article.md');
+    const links = findLinks([file]);
+    assert.equal(links.length, 2);
+    assert.deepEqual(checkReferenceLinks(links, new Set(['vic-ii-models.md'])), [
+      `${file}:2: link to a missing NCode C64 reference: ${REFERENCES}vic-ii-renamed.md`,
+    ]);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+// Makes a git repository in a new temporary folder whose one commit holds each named file, and returns its folder.
+function fixtureRepository(names) {
+  const folder = mkdtempSync(join(tmpdir(), 'check-c64-links-repository-'));
+  for (const name of names) {
+    mkdirSync(join(folder, dirname(name)), { recursive: true });
+    writeFileSync(join(folder, name), `Fixture page ${name}\n`);
+  }
+  const identity = ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.com', '-c', 'commit.gpgsign=false'];
+  const git = (...args) => execFileSync('git', ['-C', folder, ...identity, ...args], { stdio: 'ignore' });
+  git('init', '--quiet');
+  git('add', '--all');
+  git('commit', '--quiet', '-m', 'Fixture');
+  return folder;
+}
+
+// A path no repository is at, so a clone of it fails.
+const MISSING = join(tmpdir(), `check-c64-links-missing-${process.pid}`);
+
+test('listPages lists the paths below docs/references/', () => {
+  const repository = fixtureRepository(['docs/references/vic-ii-models.md', 'docs/references/formats/crt.md', 'README.md']);
+  try {
+    assert.deepEqual([...listPages(repository)].sort(), ['formats/crt.md', 'vic-ii-models.md']);
+  } finally {
+    rmSync(repository, { recursive: true, force: true, maxRetries: 3 });
+  }
+});
+
+test('listPages throws when git fails', () => {
+  assert.throws(() => listPages(MISSING));
+});
+
+test('main exits 1 and names each link to a missing page', () => {
+  const repository = fixtureRepository(['docs/references/vic-ii-models.md']);
+  const folder = fixture({ 'article.md': `[ok](${REFERENCES}vic-ii-models.md)\n[gone](${REFERENCES}vic-ii-renamed.md)\n` });
+  try {
+    const file = join(folder, 'article.md');
+    const lines = [];
+    assert.equal(main(['--repository', repository, file], (line) => lines.push(line)), 1);
+    assert.deepEqual(lines, [
+      `${file}:2: link to a missing NCode C64 reference: ${REFERENCES}vic-ii-renamed.md`,
+      'NCode C64 reference links: 1 broken links in 1 files',
+    ]);
+  } finally {
+    rmSync(repository, { recursive: true, force: true, maxRetries: 3 });
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test('main exits 0 when every page exists', () => {
+  const repository = fixtureRepository(['docs/references/vic-ii-models.md']);
+  const folder = fixture({ 'article.md': `[ok](${REFERENCES}vic-ii-models.md#timing)\n` });
+  try {
+    const lines = [];
+    assert.equal(main(['--repository', repository, join(folder, 'article.md')], (line) => lines.push(line)), 0);
+    assert.deepEqual(lines, ['NCode C64 reference links: 1 links in 1 files, every page exists']);
+  } finally {
+    rmSync(repository, { recursive: true, force: true, maxRetries: 3 });
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test('main clones nothing when no file links a page', () => {
+  const folder = fixture({ 'article.md': '[The folder](https://github.com/NCodeGroup/c64/tree/HEAD/docs/references)\n' });
+  try {
+    const lines = [];
+    assert.equal(main(['--repository', MISSING, join(folder, 'article.md')], (line) => lines.push(line)), 0);
+    assert.deepEqual(lines, ["NCode C64 reference links: 1 files, no link into NCode C64's references"]);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test('main exits 2 when git fails', () => {
+  const folder = fixture({ 'article.md': `[ok](${REFERENCES}vic-ii-models.md)\n` });
+  try {
+    const lines = [];
+    assert.equal(main(['--repository', MISSING, join(folder, 'article.md')], (line) => lines.push(line)), 2);
+    assert.equal(lines.length, 1);
+    assert.ok(lines[0].startsWith("check-c64-links: couldn't list NCode C64's references with git: "), lines[0]);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test('main exits 2 when --repository has no value', () => {
+  const lines = [];
+  assert.equal(main(['--repository'], (line) => lines.push(line)), 2);
+  assert.deepEqual(lines, ['check-c64-links: --repository needs a URL or a path']);
+});
