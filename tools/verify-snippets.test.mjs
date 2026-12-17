@@ -72,14 +72,18 @@ function fakes() {
   return folder;
 }
 
-/** Writes the article of border.asm, with its two tests, into `folder`; each option changes one line of one file. */
+/**
+ * Writes the article of border.asm, with its two tests, into `folder`; each option changes one line of one file, but
+ * header, the lines border.asm starts with, SNIPPET_HEADER unless given.
+ */
 function article(folder, options = {}) {
   const { chips = '[6510, 6569]', verified = '[ncode-c64]', row = '2*384', cycles = 6, asm = '' } = options;
   const frame = ['#ncode-c64-frame 384 284 16 104', ...Array(284).fill(row), ''];
   mkdirSync(folder, { recursive: true });
   const readme = ['---', `chips: ${chips}`, 'video: [PAL]', 'cycles: {}', `verified: ${verified}`, '---', ''];
   writeFileSync(join(folder, 'README.md'), readme.join('\n'));
-  writeFileSync(join(folder, 'border.asm'), [asm, '* = $c000', 'lda #2', 'sta $d020', 'jmp *', ''].join('\n'));
+  const lines = [...(options.header ?? SNIPPET_HEADER), asm, '* = $c000', 'lda #2', 'sta $d020', 'jmp *', ''];
+  writeFileSync(join(folder, 'border.asm'), lines.join('\n'));
   writeFileSync(join(folder, 'border.test.frame'), frame.join('\n'));
   writeFileSync(join(folder, 'border.test.json'), `{ "cycles": ${cycles} }\n`);
   return folder;
@@ -283,6 +287,34 @@ test('verifySnippet fails a snippet whose article has no README.md', () => {
   assert.deepEqual(verify(folder, fakes()), { failures: [`${label}: its article has no README.md`], revisions: [] });
 });
 
+test('verifySnippet fails a snippet without its header lines, naming the line, and still runs it', () => {
+  const fake = fakes();
+  const bare = verify(article(temporary(), { header: [] }), fake);
+  assert.deepEqual(bare.revisions, ['6569']);
+  assert.equal(bare.failures.length, 1);
+  assert.match(bare.failures[0], /border\.asm: line 1 must be "; Copyright © NCode Group" \(ADR-1003\), not ""$/);
+  const gpl = [SNIPPET_HEADER[0], '; SPDX-License-Identifier: GPL-3.0-or-later'];
+  const both = verify(article(temporary(), { header: gpl, cycles: 7 }), fake);
+  assert.equal(both.failures.length, 2);
+  assert.match(both.failures[0], /border\.asm: line 2 must be "; SPDX-License-Identifier: MIT" \(ADR-1003\)/);
+  assert.ok(both.failures[1].includes('border.asm on 6569: takes 6 cycles; border.test.json says 7'));
+  const early = verify(article(temporary(), { header: [], verified: '[sources]' }), fake);
+  assert.equal(early.failures.length, 2);
+  assert.match(early.failures[0], /border\.asm: line 1 must be/);
+  assert.match(early.failures[1], /doesn't list ncode-c64/);
+});
+
+test('verifySnippet fails a snippet that cannot be read, alone', () => {
+  const folder = article(temporary());
+  const missing = verifySnippet(
+    { folder, name: 'missing', label: 'missing.asm' },
+    { workDir: temporary(), assemble: () => '', runTrace: () => ({ status: 0, stderr: '' }) },
+  );
+  assert.equal(missing.failures.length, 1);
+  assert.match(missing.failures[0], /^missing\.asm: can't be read: ENOENT/);
+  assert.deepEqual(missing.revisions, []);
+});
+
 const REPOSITORY = fileURLToPath(new URL('..', import.meta.url));
 const TOOL = fileURLToPath(new URL('./verify-snippets.mjs', import.meta.url));
 
@@ -314,6 +346,14 @@ test('main refuses a bad command line', () => {
   const empty = cli([temporary()]);
   assert.equal(empty.status, 2);
   assert.ok(empty.stderr.includes('holds no snippet'));
+});
+
+test('main fails a snippet without its header lines, naming the line', () => {
+  const fake = fakes();
+  const assembler = join(fake, 'fake-64tass.mjs');
+  const result = cli(['--assembler', assembler, '--ncode-c64', fake, article(temporary(), { header: [] })]);
+  assert.equal(result.status, 1);
+  assert.ok(result.stderr.includes('border.asm: line 1 must be "; Copyright © NCode Group" (ADR-1003), not ""'));
 });
 
 test('readPin reads the commit tools/ncode-c64 pins and its URL', () => {

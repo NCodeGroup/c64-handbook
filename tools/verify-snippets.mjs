@@ -6,6 +6,8 @@
 // revision its article's chips names, and compares the run with <name>.test.frame, the last whole frame, and
 // <name>.test.json, { "cycles": <n> }. It runs NCode C64 from a cache folder in the user's home that no other user
 // can reach, and copies none of its code.
+// A snippet whose first two lines aren't ADR-1003's header, "; Copyright © NCode Group" and
+// "; SPDX-License-Identifier: MIT", fails too.
 // Usage: node tools/verify-snippets.mjs [--assembler <path>] [--ncode-c64 <folder>] [<article folder>...]
 // Exit code: 0 when every snippet passes or there is none, 1 when a snippet fails, 2 on a usage or setup error.
 
@@ -300,7 +302,8 @@ function expectedCycles(file) {
 }
 
 /**
- * Assembles and runs one snippet on each revision its article names, and compares each run with the snippet's tests.
+ * Checks that one snippet starts with SNIPPET_HEADER's lines, then assembles and runs it on each revision its article
+ * names, and compares each run with the snippet's tests; a header failure comes first and doesn't stop the run.
  * @param {{ folder: string, name: string, label: string }} snippet
  * @param {{
  *   workDir: string,
@@ -311,7 +314,14 @@ function expectedCycles(file) {
  */
 export function verifySnippet(snippet, { workDir, assemble, runTrace }) {
   const { folder, name } = snippet;
-  const early = (message) => ({ failures: [`${snippet.label}: ${message}`], revisions: [] });
+  let header;
+  try {
+    header = headerProblem(readFileSync(join(folder, `${name}.asm`), 'utf8'));
+  } catch (error) {
+    return { failures: [`${snippet.label}: can't be read: ${error.message}`], revisions: [] };
+  }
+  const headerFailures = header === '' ? [] : [`${snippet.label}: ${header}`];
+  const early = (message) => ({ failures: [...headerFailures, `${snippet.label}: ${message}`], revisions: [] });
   const frameFile = join(folder, `${name}.test.frame`);
   let expectedFrame = null;
   if (existsSync(frameFile)) {
@@ -351,7 +361,7 @@ export function verifySnippet(snippet, { workDir, assemble, runTrace }) {
     return early(error.message);
   }
   const revisions = revisionsFor(front.chips);
-  const failures = [];
+  const failures = [...headerFailures];
   for (const revision of revisions) {
     const on = `${snippet.label} on ${revision}`;
     const start = join(workDir, `${name}.${revision}.start.json`);
