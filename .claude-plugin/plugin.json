@@ -1,0 +1,12 @@
+{
+  "name": "c64-handbook",
+  "description": "Skills that point a coding agent at C64 Handbook's articles and verified 64tass snippets for programming the Commodore 64, one for each topic",
+  "author": {
+    "name": "NCode Group",
+    "url": "https://github.com/NCodeGroup"
+  },
+  "homepage": "https://github.com/NCodeGroup/c64-handbook",
+  "repository": "https://github.com/NCodeGroup/c64-handbook",
+  "license": "MIT AND CC-BY-4.0",
+  "keywords": ["commodore-64", "c64", "6502", "64tass", "vic-ii", "raster", "sprites"]
+}
