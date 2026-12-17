@@ -29,7 +29,7 @@ References:
 
 ## Adding an entry
 
-An entry is a file `sources/<slug>.md`, its slug the source's title in lowercase kebab case. It opens with the source's title as its `# ` heading, then these five lines, in this order:
+An entry is a file `sources/<slug>.md`, its slug a short name for the source in lowercase kebab case, such as `nine-explained` or `bauer-vic-ii-article`. It opens with the source's title as its `# ` heading, then these five lines, in this order:
 
 - `- Address: <https://…>`: the address the source was read at.
 - `- Author: …`: who wrote it.
