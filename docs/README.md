@@ -18,6 +18,9 @@ the contracts it offers. Every document in `docs/` has a line here.
   `decisions/` as its phases land.
 - [designs/handbook.md](designs/handbook.md): the handbook's design: what it covers, how it is laid out and verified,
   and the decision records it builds on.
+- [plans/stable-raster-interrupt.md](plans/stable-raster-interrupt.md): the handbook's example plan, the plan of its
+  first article's story, which later stories are planned like
+  ([ADR-1007](decisions/1007-each-story-adds-one-article-with-its-snippets-and-tests.md)).
 - [replies.md](replies.md): the standard replies to people outside the project, for declining an issue, closing a pull
   request and answering a claim, which the maintainers post word for word.
 

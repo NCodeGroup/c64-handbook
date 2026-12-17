@@ -26,6 +26,9 @@ References:
 - [C64-Wiki](c64-wiki.md): an encyclopedia of the C64, under the GFDL.
 - [The MOS 6567/6569 video controller (VIC-II) and its application in the Commodore 64](bauer-vic-ii-article.md): Christian Bauer's reference to the VIC-II.
 - [The 64tass reference manual](64tass-manual.md): the manual of the assembler every snippet is written for.
+- [Documentation for the NMOS 65xx/85xx Instruction Set](64doc.md): John West and Marko Mäkelä's document on the 65xx instructions, their timing and the 6510's processor port.
+- [The C64 PLA Dissected](pla-dissected.md): Thomas Giesel's study of the PLA that decides the C64's memory map, under CC BY-SA 3.0.
+- [MOS 6526 Complex Interface Adapter (CIA) datasheet](mos-6526-cia-datasheet.md): the datasheet of the CIA, in a recreated PDF.
 
 ## Adding an entry
 
