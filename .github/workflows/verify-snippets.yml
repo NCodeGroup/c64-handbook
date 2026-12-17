@@ -1,0 +1,72 @@
+name: Verify snippets
+
+# Assembles every snippet with 64tass and runs it on NCode C64 at the commit the submodule tools/ncode-c64 pins,
+# comparing each run with the frame or cycle count its test holds (ADR-1008, #4). It runs the tool's tests first, and
+# checks the sample in tools/verify-snippets-sample/ passes, and fails with a changed test and with a revision the
+# pinned runner refuses.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened]
+  merge_group:
+    types: [checks_requested]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# As in ci.yml: a newer push to a pull request or a topic branch cancels the run it supersedes, and a run for a
+# default-branch commit or a merge queue entry is never cancelled.
+concurrency:
+  group: verify-snippets-${{ github.ref }}-${{ (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.event_name == 'merge_group') && github.sha || 'latest' }}
+  cancel-in-progress: ${{ github.ref != format('refs/heads/{0}', github.event.repository.default_branch) && github.event_name != 'merge_group' }}
+
+jobs:
+  verify:
+    name: Verify snippets
+    # The runner image is pinned with 64tass's version: the version below is the one Ubuntu 26.04's archive carries.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - name: Test the verify tool
+        run: node --test tools/verify-snippets.test.mjs
+      # 64tass from Ubuntu's archive, at an exact version (ADR-0008, ADR-1008).
+      - name: Install 64tass
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends 64tass=1.60.3243-1build1
+          64tass --version
+      - name: Verify the handbook's snippets
+        run: node tools/verify-snippets.mjs
+      - name: Verify the sample snippet
+        run: node tools/verify-snippets.mjs tools/verify-snippets-sample
+      # The two failures #4 asks for, each on a copy of the sample: a changed test, and a revision the runner refuses.
+      - name: Check that a changed test fails, naming the snippet
+        run: |
+          $copy = Join-Path $env:RUNNER_TEMP 'changed-test'
+          Copy-Item -Recurse -LiteralPath tools/verify-snippets-sample -Destination $copy
+          Set-Content -LiteralPath (Join-Path $copy 'border.test.json') -Value '{ "cycles": 7 }'
+          $out = node tools/verify-snippets.mjs $copy 2>&1 | Out-String
+          $out
+          if ($LASTEXITCODE -ne 1 -or -not $out.Contains('border.asm on 6569: takes 6 cycles; border.test.json says 7')) { exit 1 }
+          exit 0
+      - name: Check that a refused revision fails, naming it
+        run: |
+          $copy = Join-Path $env:RUNNER_TEMP 'refused-revision'
+          Copy-Item -Recurse -LiteralPath tools/verify-snippets-sample -Destination $copy
+          $readme = Join-Path $copy 'README.md'
+          (Get-Content -Raw -LiteralPath $readme).Replace('chips: [6510, 6569]', 'chips: [6510, 6569, 8565]') | Set-Content -LiteralPath $readme -NoNewline
+          $out = node tools/verify-snippets.mjs $copy 2>&1 | Out-String
+          $out
+          if ($LASTEXITCODE -ne 1 -or -not $out.Contains('refuses VIC-II revision 8565')) { exit 1 }
+          exit 0
