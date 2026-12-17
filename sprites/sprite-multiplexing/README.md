@@ -101,10 +101,11 @@ DMA under it. The cycles lost are not measured.
 
 ## When too many sprites share a band of lines
 
-No more than eight sprites can show on one raster line, and a multiplexer rejects a sprite less than 21 lines below the
-last use of the sprite it would take, or wrong graphics show. By the rule above, a Y position written after cycles 55
-and 56 of its line shows nothing in that frame, and the written-last Y position keeps such a reuse from showing wrong.
-These are the sources', not verified here. The snippet's reuses are all 30 lines apart, so it never meets this.
+No more than eight sprites can show on one raster line. The 21-line rule above is how a multiplexer keeps to that: it
+rejects a sprite that fails the rule, because it would otherwise show wrong graphics. By the rule that the Y position
+starts a use, a Y position written after cycles 55 and 56 of its line shows nothing in that frame, and the Y position
+written last keeps such a reuse from showing wrong. These are the sources', not verified here. The snippet's reuses are
+all 30 lines apart, so it never meets this.
 
 ## What the frame shows
 
