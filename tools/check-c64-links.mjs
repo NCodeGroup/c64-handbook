@@ -18,7 +18,9 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { markdownFiles } from '../.template/check-markdown.mjs';
 
+/** The address each link into NCode C64's references starts with, as ADR-1006 gives it. */
 export const REFERENCES = 'https://github.com/NCodeGroup/c64/blob/HEAD/docs/references/';
+/** The repository whose pages the check lists when --repository names none. */
 export const REPOSITORY = 'https://github.com/NCodeGroup/c64.git';
 const FOLDER = 'docs/references/';
 // A link's page runs to the first character that ends a URL in Markdown, or to its #anchor or ?query.
