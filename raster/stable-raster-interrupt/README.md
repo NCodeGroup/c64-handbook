@@ -90,7 +90,8 @@ hardware.
 ## Sources
 
 Each fact above was read on 2026-12-16 in the NCode C64 page named beside its source, which credits the source itself.
-Each source's entry in [the catalogue](../../sources/README.md) is linked first.
+Each source's entry in [the catalogue](../../sources/README.md) is linked first; the date on an entry's `Read:` line is
+the day the source itself was read for the catalogue, not the day these facts were read.
 
 - Christian Bauer, [The MOS 6567/6569 video controller (VIC-II) and its application in the
   Commodore 64](../../sources/bauer-vic-ii-article.md), revised edition of 2024-09-29,
