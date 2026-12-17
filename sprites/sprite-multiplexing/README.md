@@ -115,10 +115,13 @@ at X position x fills the frame's columns x + 8 to x + 31, counting the row's fi
 Y position y the rows of lines y + 1 to y + 21.
 
 Sprite n's first use is at X 32 + 28n, Y 70 + 3n, on lines 71 + 3n to 91 + 3n; its second is at X 46 + 28n, Y 100 + 3n,
-on lines 101 + 3n to 121 + 3n; both are in colour n + 1. So the first band covers lines 71 to 112 and the second 101 to
-142. Line 71 is `0*40 1*24 0*320`; line 89 is `0*40 1*24 0*4 2*24 0*4 3*24 0*4 4*24 0*4 5*24 0*4 6*24 0*4 7*24 0*152`;
-line 101 is `0*54 1*24 0*74 5*24 0*4 6*24 0*4 7*24 0*4 8*24 0*124`; and line 140 is `0*250 8*24 0*110`. No two sprites
-share a pixel.
+on lines 101 + 3n to 121 + 3n; both are in colour n + 1. So the first band covers lines 71 to 112 and the second
+lines 101 to 142. Four rows of the frame show where the sprites are. Line 71 is `0*40 1*24 0*320`: 40 empty pixels,
+then 24 in colour 1, the first row of sprite 0's first use, alone on its line. Line 89 is
+`0*40 1*24 0*4 2*24 0*4 3*24 0*4 4*24 0*4 5*24 0*4 6*24 0*4 7*24 0*152`: the first uses of sprites 0 to 6 side by side,
+each 4 pixels from the next. Line 101 is `0*54 1*24 0*74 5*24 0*4 6*24 0*4 7*24 0*4 8*24 0*124`: colour 1 is the second
+use of sprite 0, and colours 5 to 8 are the first uses of sprites 4 to 7, which are still being drawn. Line 140 is
+`0*250 8*24 0*110`: the second use of sprite 7, alone again. No two sprites share a pixel.
 
 Each colour is on screen twice, once for each use of its sprite. Colour 0 is black, 1 white, 2 red, 3 cyan, 4 pink,
 5 green, 6 blue, 7 yellow and 8 orange, as Bauer gives them.
