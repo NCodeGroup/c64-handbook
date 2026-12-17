@@ -48,7 +48,7 @@ A paragraph after them says what the source covers, in the handbook's own words.
 The teardowns to write, in order, each from the source it names; one marked written links its article:
 
 1. Nine, from [Nine Explained](nine-explained.md): [#9](https://github.com/NCodeGroup/c64-handbook/issues/9), written, [teardowns/nine/](../teardowns/nine/README.md).
-2. Rodents in the Attic, from the explanation video on [its page](rodents-in-the-attic.md): [#10](https://github.com/NCodeGroup/c64-handbook/issues/10).
+2. Rodents in the Attic, from the explanation video on [its page](rodents-in-the-attic.md): [#10](https://github.com/NCodeGroup/c64-handbook/issues/10), written from its page alone, without the video's techniques, [teardowns/rodents-in-the-attic/](../teardowns/rodents-in-the-attic/README.md).
 3. Perpetual Fragility, from [Perpetual Fragility](perpetual-fragility.md).
 4. A Mind Is Born, from [A Mind Is Born](a-mind-is-born.md).
 5. Lunatico's greetings part, from [Massively Interleaved Sprite Crunch](massively-interleaved-sprite-crunch.md).
