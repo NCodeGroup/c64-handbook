@@ -27,7 +27,7 @@ Run from the repository root in PowerShell 7.6 or later:
 | Task | Command |
 |---|---|
 | Build | none |
-| Test | none yet |
+| Test | `node --test tools/` |
 
 ## AI-Assisted Workflow
 

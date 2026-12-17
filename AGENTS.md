@@ -21,7 +21,7 @@ For an agent working for someone without write access to this repository. First 
 Run from the repository root in PowerShell 7.6 or later.
 
 - Build: none
-- Test: none yet — add one before the first plan
+- Test: `node --test tools/`
 - Models: planning and re-planning run on Opus and every other stage on Sonnet, so start a coordinating command, such as `/run-issues`, on Sonnet (ADR-0097 in `docs/decisions/project-template/`).
 
 ## Landing
