@@ -64,7 +64,7 @@ d1      lda $d011
         bpl ntsc                ; back at line 0 before line 264: an NTSC VIC-II
         lda $d012
         cmp #8
-        bcc d1                  ; lines 256 to 263 are on both
+        bcc d1                  ; lines 256 to 262 are on both; 263 is PAL's, but the test waits for 264
 ```
 
 On the 6569 the snippet picks the 63-cycle loop, as the second band's frame shows. It doesn't tell the 6567R8 from the

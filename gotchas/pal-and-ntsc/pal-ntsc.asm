@@ -16,7 +16,7 @@ d1      lda $d011
         bpl ntsc                ; back at line 0 before line 264: an NTSC VIC-II
         lda $d012
         cmp #8
-        bcc d1                  ; lines 256 to 263 are on both
+        bcc d1                  ; lines 256 to 262 are on both; 263 is PAL's, but the test waits for 264
         lda #<loop63            ; line 264 or later: only PAL has it
         ldx #>loop63
         bne pick
