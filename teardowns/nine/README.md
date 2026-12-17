@@ -156,17 +156,21 @@ three versions of the timed code in all.
 
 ## The ghostbyte and the invalid mode $70
 
-`$D011` holds ECM in bit 6, BMM in bit 5, DEN in bit 4, RSEL in bit 3, and bit 8 of the raster line in bit 7, and
-`$D012` reads the raster line's low 8 bits. A line is a bad line only if DEN was set in some cycle of line `$30`. With
-no bad line the VIC-II stays in idle state, where it reads its graphics from `$3FFF`, or from `$39FF` while ECM is set,
-and shows them in the current mode as if every character were 0. In text mode and in ECM a 0 bit shows the background
-colour and a 1 bit shows black. That one byte, repeated along each line, is the ghostbyte. The three invalid modes, ECM
-set with BMM or MCM, show black only.
+Four facts about the VIC-II explain the ghostbyte:
 
-Nine writes the invalid mode `$70` to `$D011` instead of ECM, `$50`. For the ghostbyte the two act the same, and the
-effect needs that. They differ at the left edge. At any scroll position but 0, XSCROLL opens a gap there, in front
-of the first ghostbyte, and the background colour shows in it, which may already be the colour of the first digit.
-In `$70` that gap is black, so the invalid mode hides it.
+- In `$D011`, bit 6 is ECM, bit 5 BMM, bit 4 DEN, bit 3 RSEL and bit 7 the raster line's bit 8; `$D012` reads the
+  line's low 8 bits.
+- A line is a bad line only if DEN was set in some cycle of line `$30`. With no bad line the VIC-II stays in idle
+  state.
+- In idle state it fetches one byte, from `$3FFF`, or from `$39FF` while ECM is set, and draws it as if every
+  character were 0: in text mode and in ECM its 0 bits show the background colour and its 1 bits black. Repeated
+  along each line, that byte is the ghostbyte.
+- The three invalid modes, ECM set with BMM or MCM, show black only.
+
+Nine writes `$70` to `$D011`, an invalid mode, where ECM, `$50`, might seem the choice. For the ghostbyte the two act
+alike, and the effect needs that. They differ at the left edge: at any scroll position but 0, XSCROLL opens a gap in
+front of the first ghostbyte, and the gap shows the background colour, which may by then be the first digit's colour.
+Under `$70` the whole window is black, the gap included, so the invalid mode hides it.
 
 [ghostbyte.asm](ghostbyte.asm) shows it. It writes `%11110000` to `$3FFF` and `%11001100` to `$39FF`, sets the
 background colour to white and the border colour to blue, and writes `$0C` to `$D016`: 40 columns and XSCROLL 4, so a
