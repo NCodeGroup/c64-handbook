@@ -54,8 +54,11 @@ its record say what the handbook does about that.
   [ADR-1008](../decisions/1008-snippets-are-verified-on-ncode-c64-against-a-frame-or-a-cycle-count.md) records.
 - Sources: `sources/` catalogues each source with its address, its licence or that it states none, what the handbook
   may take from it and the date it was read; planned in [#5](https://github.com/NCodeGroup/c64-handbook/issues/5).
-- Skills: `skills/` packages the handbook as Claude Code skills, one for each area, and the repository is a plugin
-  marketplace other repositories add; planned in [#11](https://github.com/NCodeGroup/c64-handbook/issues/11).
+- Skills: `skills/` packages the handbook as Claude Code skills, one for each topic that holds an article and one
+  for the catalogue of sources, each linking its articles and snippets, and the repository is a plugin marketplace
+  other repositories add, as
+  [ADR-1009](../decisions/1009-the-handbook-is-a-claude-code-plugin-whose-skills-link-its-articles-and-never-copy-them.md)
+  records.
 - Plans: each story is planned with `/plan-issue` (D8), and example plans are kept in `docs/plans/`; the first of
   them, [stable-raster-interrupt.md](../plans/stable-raster-interrupt.md), is the plan of
   [#6](https://github.com/NCodeGroup/c64-handbook/issues/6), the stable raster interrupt.
@@ -77,6 +80,7 @@ its record say what the handbook does about that.
 | NCode C64's runner refuses a revision an article names | The article's snippet can't be verified on it | CI fails, naming the snippet and the revision ([#4](https://github.com/NCodeGroup/c64-handbook/issues/4)) | The article narrows chips, or waits until NCode C64 accepts the revision |
 | A page of NCode C64's references moves | A link in an article breaks | `node tools/check-c64-links.mjs` fails in CI on the next pull request or the weekly run, naming the file, the line and the link ([#14](https://github.com/NCodeGroup/c64-handbook/issues/14)) | The link is fixed in the article |
 | A pinned commit moves and a snippet's result changes | The expectation no longer matches | CI fails on the pull request that moves the pin | The snippet or its expectation is fixed in that pull request |
+| An article or snippet moves, or a new one lands | A skill links a file that is gone, or misses one | `node tools/check-skills.mjs` fails in CI's `build-and-test` job, naming the skill and the link or the file ([#11](https://github.com/NCodeGroup/c64-handbook/issues/11)) | The topic's skill is fixed in the same pull request |
 
 ## Decisions
 

@@ -18,6 +18,36 @@ C64 Handbook is guides, techniques, gotchas, tools and teardowns of demos for pr
 
 The handbook's text and code are written for it. A source is explained in the handbook's own words, linked and credited, also one that states no licence, such as Linus Åkesson's (lft's) write-ups and videos of his productions, and a production's technique is reproduced by a snippet written from scratch, never from the production's code. Nothing comes from a Commodore ROM image, listing or disassembly ([ADR-1004](docs/decisions/1004-the-handbooks-text-and-code-are-written-for-it.md)).
 
+## Use It From Claude Code
+
+The repository is a Claude Code plugin marketplace, `ncode-c64-handbook`, that lists one plugin, `c64-handbook`: a skill for each topic of the handbook that holds an article and one for its catalogue of sources, each saying when it applies and linking the topic's articles and verified snippets, which it never copies ([ADR-1009](docs/decisions/1009-the-handbook-is-a-claude-code-plugin-whose-skills-link-its-articles-and-never-copy-them.md)). [skills/](skills/README.md) lists them.
+
+To use it yourself, in any repository, add the marketplace and install the plugin:
+
+```sh
+claude plugin marketplace add NCodeGroup/c64-handbook
+claude plugin install c64-handbook@ncode-c64-handbook
+```
+
+`claude plugin install c64-handbook --marketplace NCodeGroup/c64-handbook` does both in one command.
+
+To turn it on for everyone who works in a repository, such as C64 Tank Wars, add the marketplace and the plugin to that repository's `.claude/settings.json`:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "ncode-c64-handbook": {
+      "source": { "source": "github", "repo": "NCodeGroup/c64-handbook" }
+    }
+  },
+  "enabledPlugins": {
+    "c64-handbook@ncode-c64-handbook": true
+  }
+}
+```
+
+Claude Code registers the marketplace once a person trusts the repository's folder, and each person installs the plugin for that repository once, with `claude plugin install c64-handbook@ncode-c64-handbook --scope project`. `claude plugin details c64-handbook` lists the skills. In a session, Claude loads a skill when its description matches the task, and `/c64-handbook:<skill>`, such as `/c64-handbook:raster`, loads it by name.
+
 ## Development
 
 The quickest way to start is the dev container: open the repository in a GitHub Codespace, or in VS Code with the Dev Containers extension, and [.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) installs PowerShell 7 and Node.js, so the commands below run as they are. [CONTRIBUTING.md](CONTRIBUTING.md) says what to install without it.
