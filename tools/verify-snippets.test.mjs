@@ -73,8 +73,8 @@ function fakes() {
 }
 
 /**
- * Writes the article of border.asm, with its two tests, into `folder`; each option changes one line of one file, but
- * header, the lines border.asm starts with, SNIPPET_HEADER unless given.
+ * Writes the article of border.asm, with its two tests, into `folder`. Each option changes one line of one file;
+ * `header` replaces the lines border.asm starts with, SNIPPET_HEADER by default.
  */
 function article(folder, options = {}) {
   const { chips = '[6510, 6569]', verified = '[ncode-c64]', row = '2*384', cycles = 6, asm = '' } = options;
