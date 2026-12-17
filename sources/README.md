@@ -23,6 +23,7 @@ Linus Åkesson's (lft's) explanations of his C64 productions:
 References:
 
 - [Codebase64](codebase64.md): a wiki of C64 programming.
+- [Sprite multiplexing](cadaver-sprite-multiplexing.md): Lasse Öörni's (Cadaver's) article on showing more than eight sprites.
 - [C64-Wiki](c64-wiki.md): an encyclopedia of the C64, under the GFDL.
 - [The MOS 6567/6569 video controller (VIC-II) and its application in the Commodore 64](bauer-vic-ii-article.md): Christian Bauer's reference to the VIC-II.
 - [The 64tass reference manual](64tass-manual.md): the manual of the assembler every snippet is written for.
