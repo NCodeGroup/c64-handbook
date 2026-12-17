@@ -2,17 +2,20 @@
 // SPDX-License-Identifier: MIT
 
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   compareFrames,
+  fetchNcodeC64,
   findSnippets,
   parseCycles,
   prgLoad,
   readFrontMatter,
+  readPin,
   revisionsFor,
   startState,
   verifySnippet,
@@ -212,4 +215,74 @@ test('verifySnippet fails a snippet without a test, without ncode-c64 or that do
   assert.match(verify(article(temporary(), { verified: '[sources]' }), fake).failures[0], /doesn't list ncode-c64/);
   assert.match(verify(article(temporary(), { asm: '; ERROR' }), fake).failures[0], /64tass failed: error: syntax/);
   assert.match(verify(article(temporary(), { cycles: '"six"' }), fake).failures[0], /border\.test\.json must be/);
+});
+
+const REPOSITORY = fileURLToPath(new URL('..', import.meta.url));
+const TOOL = fileURLToPath(new URL('./verify-snippets.mjs', import.meta.url));
+
+/** Runs the tool as its own process from the repository root. */
+function cli(args) {
+  return spawnSync(process.execPath, [TOOL, ...args], { cwd: REPOSITORY, encoding: 'utf8' });
+}
+
+test('main verifies an article folder with a stand-in assembler and NCode C64 checkout', () => {
+  const fake = fakes();
+  const assembler = join(fake, 'fake-64tass.mjs');
+  const passing = cli(['--assembler', assembler, '--ncode-c64', fake, article(temporary())]);
+  assert.equal(passing.status, 0, passing.stderr);
+  assert.ok(passing.stdout.includes('border.asm passes on 6569'));
+  const refused = cli([
+    '--assembler',
+    assembler,
+    '--ncode-c64',
+    fake,
+    article(temporary(), { chips: '[6510, 6569, 8565]' }),
+  ]);
+  assert.equal(refused.status, 1);
+  assert.ok(refused.stderr.includes('refuses VIC-II revision 8565'));
+});
+
+test('main refuses a bad command line', () => {
+  assert.equal(cli(['--bogus']).status, 2);
+  assert.equal(cli(['--assembler']).status, 2);
+  const empty = cli([temporary()]);
+  assert.equal(empty.status, 2);
+  assert.ok(empty.stderr.includes('holds no snippet'));
+});
+
+test('readPin reads the commit tools/ncode-c64 pins and its URL', () => {
+  const pin = readPin(REPOSITORY);
+  assert.match(pin.commit, /^[0-9a-f]{40}$/);
+  assert.equal(pin.url, 'https://github.com/NCodeGroup/c64.git');
+});
+
+test('fetchNcodeC64 fetches a commit once, with its Open ROMs', () => {
+  const repository = temporary();
+  const git = (...args) => {
+    const result = spawnSync('git', args, { cwd: repository, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trim();
+  };
+  git('init', '--quiet');
+  mkdirSync(join(repository, 'tools'));
+  writeFileSync(
+    join(repository, 'tools', 'fetch-assets.mjs'),
+    [
+      "import { writeFileSync } from 'node:fs';",
+      "writeFileSync('assets.txt', process.argv.slice(2).join(' '));",
+      '',
+    ].join('\n'),
+  );
+  git('add', '.');
+  git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '--quiet', '-m', 'Fixture');
+  const commit = git('rev-parse', 'HEAD');
+  const url = pathToFileURL(repository).href;
+  const cache = temporary();
+  const folder = fetchNcodeC64({ commit, url }, cache);
+  assert.equal(folder, join(cache, commit));
+  assert.equal(readFileSync(join(folder, 'assets.txt'), 'utf8'), 'open-roms-kernal open-roms-basic open-roms-chargen');
+  rmSync(join(folder, 'assets.txt'));
+  assert.equal(fetchNcodeC64({ commit, url }, cache), folder);
+  assert.equal(existsSync(join(folder, 'assets.txt')), false);
+  assert.throws(() => fetchNcodeC64({ commit: 'f'.repeat(40), url }, cache), /git fetch/);
 });

@@ -8,8 +8,20 @@
 // Usage: node tools/verify-snippets.mjs [--assembler <path>] [--ncode-c64 <folder>] [<article folder>...]
 // Exit code: 0 when every snippet passes or there is none, 1 when a snippet fails, 2 on a usage or setup error.
 
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 /** The nine topic folders that hold articles (ADR-1001). */
 export const TOPICS = Object.freeze([
@@ -337,3 +349,162 @@ export function verifySnippet(snippet, { workDir, assemble, runTrace }) {
   }
   return { failures, revisions };
 }
+
+const OPEN_ROMS = Object.freeze(['open-roms-kernal', 'open-roms-basic', 'open-roms-chargen']);
+
+/** Where NCode C64 is fetched: one folder per commit, kept under the temporary folder. */
+export const CACHE = join(tmpdir(), 'verify-snippets-ncode-c64');
+
+const READY = '.verify-snippets-ready';
+
+/**
+ * Runs a command and returns its output, or throws when it can't run or fails.
+ * @param {string} command
+ * @param {string[]} args
+ * @param {string} cwd
+ * @returns {string} The command's standard output.
+ */
+function run(command, args, cwd) {
+  const result = spawnSync(command, args, { cwd, encoding: 'utf8' });
+  if (result.error || result.status !== 0) {
+    const reason = result.error ? result.error.message : (result.stderr.trim() || result.stdout.trim());
+    throw new Error(`${command} ${args.join(' ')} failed in ${cwd}: ${reason}`);
+  }
+  return result.stdout;
+}
+
+/**
+ * Reads the commit the submodule `tools/ncode-c64` pins and the URL `.gitmodules` gives it.
+ * @param {string} root The repository's root folder.
+ * @returns {{ commit: string, url: string }}
+ */
+export function readPin(root) {
+  const entry = /^160000 ([0-9a-f]{40}) 0\ttools\/ncode-c64$/m.exec(
+    run('git', ['ls-files', '-s', '--', 'tools/ncode-c64'], root),
+  );
+  if (!entry) throw new Error('tools/ncode-c64 is not a gitlink, so no commit of NCode C64 is pinned');
+  const url = run('git', ['config', '--file', '.gitmodules', '--get', 'submodule.ncode-c64.url'], root).trim();
+  return { commit: entry[1], url };
+}
+
+/**
+ * Fetches NCode C64 at a commit, with its Open ROMs, into `<cache>/<commit>`, once.
+ * @param {{ commit: string, url: string }} pin
+ * @param {string} [cache]
+ * @returns {string} The folder that holds the checkout.
+ */
+export function fetchNcodeC64({ commit, url }, cache = CACHE) {
+  const folder = join(cache, commit);
+  if (existsSync(join(folder, READY))) return folder;
+  rmSync(folder, { recursive: true, force: true });
+  mkdirSync(folder, { recursive: true });
+  run('git', ['init', '--quiet'], folder);
+  run('git', ['fetch', '--quiet', '--depth', '1', url, commit], folder);
+  run('git', ['checkout', '--quiet', 'FETCH_HEAD'], folder);
+  run(process.execPath, ['tools/fetch-assets.mjs', ...OPEN_ROMS], folder);
+  writeFileSync(join(folder, READY), `${commit}\n`);
+  return folder;
+}
+
+/**
+ * Runs the assembler on a source file.
+ * @param {string} assembler The assembler's path; a `.mjs` file runs on Node.js.
+ * @param {string} asm
+ * @param {string} prg
+ * @returns {string} '' or the assembler's error.
+ */
+function runAssembler(assembler, asm, prg) {
+  const options = ['--quiet', '--output', prg, asm];
+  const result = assembler.endsWith('.mjs')
+    ? spawnSync(process.execPath, [assembler, ...options], { encoding: 'utf8' })
+    : spawnSync(assembler, options, { encoding: 'utf8' });
+  if (result.error) return `couldn't run ${assembler}: ${result.error.message}`;
+  if (result.status !== 0) return result.stderr.trim() || result.stdout.trim() || `exited with code ${result.status}`;
+  return '';
+}
+
+/**
+ * Runs NCode C64's headless runner from its folder.
+ * @param {string} folder
+ * @param {string} start
+ * @param {string} trace
+ * @param {string} frame
+ * @returns {{ status: number, stderr: string }}
+ */
+function runNcodeC64(folder, start, trace, frame) {
+  const args = ['tools/trace.mjs', '--start', start, '--out', trace, '--frame', frame];
+  const result = spawnSync(process.execPath, args, { cwd: folder, encoding: 'utf8' });
+  if (result.error) return { status: 1, stderr: result.error.message };
+  return { status: result.status ?? 1, stderr: result.stderr ?? '' };
+}
+
+/**
+ * Runs the tool.
+ * @param {string[]} args The command line, without `node` and the script.
+ * @returns {number} The exit code.
+ */
+export function main(args) {
+  const usage =
+    'Usage: node tools/verify-snippets.mjs [--assembler <path>] [--ncode-c64 <folder>] [<article folder>...]';
+  const fail = (message) => {
+    console.error(`verify-snippets: ${message}`);
+    console.error(usage);
+    return 2;
+  };
+  let assembler = '64tass';
+  let ncodeC64 = null;
+  const folders = [];
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === '--assembler' || arg === '--ncode-c64') {
+      if (i + 1 >= args.length) return fail(`${arg} needs a value`);
+      const value = args[++i];
+      if (arg === '--assembler') assembler = value;
+      else ncodeC64 = resolve(process.cwd(), value);
+    } else if (arg.startsWith('-')) {
+      return fail(`unknown option ${arg}`);
+    } else {
+      folders.push(arg);
+    }
+  }
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  let snippets;
+  try {
+    snippets = findSnippets(root, folders);
+  } catch (error) {
+    return fail(error.message);
+  }
+  if (snippets.length === 0) {
+    if (folders.length > 0) return fail(`${folders.join(', ')} holds no snippet`);
+    console.log('verify-snippets: no snippet to verify');
+    return 0;
+  }
+  let ncodeFolder = ncodeC64;
+  if (ncodeFolder === null) {
+    try {
+      ncodeFolder = fetchNcodeC64(readPin(root));
+    } catch (error) {
+      console.error(`verify-snippets: couldn't fetch NCode C64: ${error.message}`);
+      return 2;
+    }
+  }
+  const workDir = mkdtempSync(join(tmpdir(), 'verify-snippets-'));
+  let failed = false;
+  try {
+    for (const snippet of snippets) {
+      const { failures, revisions } = verifySnippet(snippet, {
+        workDir,
+        assemble: (asm, prg) => runAssembler(assembler, asm, prg),
+        runTrace: (start, trace, frame) => runNcodeC64(ncodeFolder, start, trace, frame),
+      });
+      for (const failure of failures) console.error(`verify-snippets: ${failure}`);
+      if (failures.length > 0) failed = true;
+      else console.log(`verify-snippets: ${snippet.label} passes on ${revisions.join(', ')}`);
+    }
+  } finally {
+    rmSync(workDir, { recursive: true, force: true });
+  }
+  return failed ? 1 : 0;
+}
+
+if (import.meta.main) process.exitCode = main(process.argv.slice(2));
