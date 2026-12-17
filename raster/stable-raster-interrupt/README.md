@@ -92,8 +92,9 @@ hardware.
 Each fact above was read on 2026-12-16 in the NCode C64 page named beside its source, which credits the source itself.
 Each source's entry in [the catalogue](../../sources/README.md) is linked first.
 
-- Christian Bauer, [The MOS 6567/6569 video controller (VIC-II) and its application in the Commodore 64](../../sources/bauer-vic-ii-article.md),
-  revised edition of 2024-09-29, [VIC-Article.txt](https://www.cebix.net/VIC-Article.txt), through
+- Christian Bauer, [The MOS 6567/6569 video controller (VIC-II) and its application in the
+  Commodore 64](../../sources/bauer-vic-ii-article.md), revised edition of 2024-09-29,
+  [VIC-Article.txt](https://www.cebix.net/VIC-Article.txt), through
   [vic-ii-bauer.md](https://github.com/NCodeGroup/c64/blob/HEAD/docs/references/vic-ii-bauer.md).
 - John West and Marko Mäkelä, [Documentation for the NMOS 65xx/85xx Instruction Set](../../sources/64doc.md) (64doc),
   1994-06-03, [64doc](https://ftp.funet.fi/pub/cbm/documents/chipdata/64doc), through
