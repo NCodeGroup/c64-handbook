@@ -1,7 +1,7 @@
 name: Verify snippets
 
 # Assembles every snippet with 64tass and runs it on NCode C64 at the commit the submodule tools/ncode-c64 pins,
-# comparing each run with the frame or cycle count its test holds (ADR-1008, #4). It runs the tool's tests first, and
+# comparing each run with the frame or cycle count its test holds (ADR-1008). It runs the tool's tests first, and
 # checks the sample in tools/verify-snippets-sample/ passes, and fails with a changed test and with a revision the
 # pinned runner refuses.
 on:
@@ -50,7 +50,8 @@ jobs:
         run: node tools/verify-snippets.mjs
       - name: Verify the sample snippet
         run: node tools/verify-snippets.mjs tools/verify-snippets-sample
-      # The two failures #4 asks for, each on a copy of the sample: a changed test, and a revision the runner refuses.
+      # The two failures ADR-1008 requires, each on a copy of the sample: a changed test, and a revision the runner
+      # refuses.
       - name: Check that a changed test fails, naming the snippet
         run: |
           $copy = Join-Path $env:RUNNER_TEMP 'changed-test'
