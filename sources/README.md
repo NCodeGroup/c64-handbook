@@ -30,6 +30,7 @@ References:
 - [Documentation for the NMOS 65xx/85xx Instruction Set](64doc.md): John West and Marko Mäkelä's document on the 65xx instructions, their timing and the 6510's processor port.
 - [The C64 PLA Dissected](pla-dissected.md): Thomas Giesel's study of the PLA that decides the C64's memory map, under CC BY-SA 3.0.
 - [MOS 6526 Complex Interface Adapter (CIA) datasheet](mos-6526-cia-datasheet.md): the datasheet of the CIA, in a recreated PDF.
+- [Commodore 64 Programmer's Reference Guide](c64-programmers-reference-guide.md): Commodore's guide to programming the C64, with the KERNAL's routines.
 
 ## Adding an entry
 
