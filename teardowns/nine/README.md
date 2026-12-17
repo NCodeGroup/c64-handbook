@@ -96,55 +96,63 @@ hardware.
 
 ## Triple-height sprites by sprite crunch
 
-This technique is described from the write-up, and nothing here verifies it. A sprite's height is doubled by its
-bit in `$D017`, and sprite crunch is a trick with that bit. A sprite's data counter counts up by 1 for each of the
-3 bytes it fetches on a line, and its DMA stops when the counter's base reaches 63. When the CPU clears the bit in
-cycle 15 of a line on which the counter base wouldn't be reloaded from the counter, the VIC-II in cycle 16 loads
-the base with a mix of the old base and the counter instead.
+This technique is described from the write-up, and nothing here verifies it. Nine wants sprites three times their
+height with no write to their Y registers, `$D001`, `$D003` and so on to `$D00F`, in the timed code. In the part of
+the demo in the upper border it gets four such sprites by crunching each of them once, near the start of its
+display.
 
-Nine crunches each of four sprites a single time, in the part of the demo in the upper border, on the first lines of
-its display. That leaves the sprite's counters out of step: they climb by 3 a line, and wrap around twice before the
-sprite ends. Each sprite therefore comes out three times its height, and the timed code needs no writes to the Y
-registers, `$D001`, `$D003` and so on to `$D00F`, to stretch it. The three passes fetch the same graphics, a byte
-further on at each wrap, so Nine changes the sprite pointers while the sprites are drawn.
+Two facts about a sprite's data counter matter. It advances by 1 for each of the 3 bytes fetched for the sprite on a
+line, and the sprite's DMA ends when the counter's base reaches 63. A crunch upsets the counter: the CPU clears the
+sprite's bit in `$D017`, the register that doubles a sprite's height, in cycle 15 of a line on which the base
+wouldn't be reloaded from the counter, and in cycle 16 the VIC-II loads the base with a mix of the old base and the
+counter instead.
+
+After the crunch the counter and its base are out of step. The counter goes on advancing by 3 a line, but it wraps
+around twice before the sprite ends, so the sprite's data is fetched three times over and the sprite is three times
+its height. The three passes read the same graphics, each a byte further on than the last, so Nine changes the
+sprite pointers while the sprites are drawn, as the next section says.
 
 ## Every sprite pointer in one write to $D018
 
-This technique is described from the write-up, and nothing here verifies it. A sprite's pointer is a byte in the
-video matrix that `$D018` places, at offset `$3F8` plus the sprite's number. The video matrix is the part of video
-memory that otherwise serves the characters, so moving it with `$D018` moves every sprite pointer at once. Nine
-prepares sets of pointers at different places and chooses between them with one write to `$D018`, instead of
-writing the pointers of the crunched sprites one by one.
+This technique is described from the write-up, and nothing here verifies it. The VIC-II reads the pointer of sprite
+n from the video matrix, the part of video memory that otherwise serves a text screen, at offset `$3F8` plus n, and
+`$D018` says where that matrix is. So one write to `$D018` moves every sprite pointer at once. Nine prepares sets of
+pointers at different places and picks a set with that write, which costs one write where changing the pointers of
+its four crunched sprites one by one would cost four.
 
-It makes that write twice in the part of Nine that the write-up calls the device, once near its top and once near
-its bottom. The two writes cut the crunched sprites into three sections, so that each line draws a row of data of
-its own. A write takes the place of a ghostbyte update on a line where the idle-graphics pattern repeats the line
-above, so the ghostbyte loses nothing by it.
+Nine makes the write twice in the part of it that the write-up calls the device, one high up and one low down.
+Together they cut the crunched sprites into three sections, one set of pointers each, so that every line of them
+fetches pixels of its own. Nine puts each write on a line where the idle-graphics pattern repeats the line above,
+since such a line needs no ghostbyte update, and the write takes its place.
 
 ## The one-pixel delay of a $D021 split, and the 8565's grey dot
 
-This technique is described from the write-up, and nothing here verifies it. XSCROLL, the three low bits of
-`$D016`, moves the graphics right by 0 to 7 pixels, and so the ghostbyte too: 0 is the far left and 7 the far right.
-A split of the background colour, made by writing `$D021` partway along a line, takes effect one pixel later than
-the write would suggest, at the place scroll position 1 puts the graphics.
+This technique is described from the write-up, and nothing here verifies it. Three facts set up the problem:
 
-The 8565 is the newer VIC-II. On it, the write-up says, every colour split brings a grey dot half a pixel wide, and
-splits stacked one under another join their dots into a thin grey stripe. C64-Wiki likewise lists grey dots for the
-856x VIC-IIs, the 8565 and the 8562. The 8565 is named here as the write-up names it, and nothing here is verified
-on it, since NCode C64's runner accepts the 6569 alone, so no snippet shows the dot or the delay.
+- XSCROLL, the three low bits of `$D016`, moves the graphics, the ghostbyte included, to the right by 0 to 7
+  pixels: the far left at 0, the far right at 7.
+- A background split, made by writing `$D021` partway along a line, takes effect one pixel late, at the place
+  scroll position 1 puts the graphics.
+- On the 8565, the newer VIC-II, each colour split brings a grey dot half a pixel wide, and splits one under another
+  turn their dots into a thin grey stripe. C64-Wiki lists grey dots for the 856x VIC-IIs, the 8565 and the 8562.
 
-Nine hides the dots in the gaps of its sprite graphics, the same gaps that hide its background splits, and this
-works at seven of the eight scroll positions. At position 0 the split has to move one cycle earlier relative to the
-sprites. The mode switch that changes the ghostbyte at the first digit's left edge can't move with it, so Nine
-keeps a second version of the timed code for that position.
+The 8565 is named here as the write-up names it. Nothing here is verified on it, since NCode C64's runner accepts
+the 6569 alone, so no snippet shows the delay or the dots.
+
+Nine already covers its background splits with the gaps in its sprite graphics, and the same gaps can hide the
+dots. They line up with the ghostbyte's characters, not with the CPU's cycles, and at seven of the eight scroll
+positions the dot and the late split fall inside them. At position 0 they fall just outside, so the split has to
+come one cycle earlier relative to the sprites. Moving all of the timed code a cycle earlier would not do: the mode
+switch that changes the ghostbyte at the first digit's left edge has to stay on its cycle. So Nine keeps a second
+version of the timed code for position 0, in which the split comes one cycle earlier relative to that mode switch.
 
 ## Finding the VIC-II's revision
 
-This technique is described from the write-up, and nothing here verifies it. The pixel pipeline of the VIC-II
-differs by one cycle in delay between its revisions, and Nine's timing has to match the one it runs on. At start-up
-Nine works out the revision with sprite collision detection, and shifts its timing by one more cycle where needed.
-Combined with the adjustment for scroll position 0, this takes three versions of the timed code in all. The
-write-up's method is not reproduced here.
+This technique is described from the write-up, and nothing here verifies it. The revisions of the VIC-II differ by
+one cycle in how long their pixel pipeline delays, so Nine has to adjust its timing by a cycle on one of them. It
+finds out which revision it runs on when it starts, with sprite collision detection, and the write-up names no more
+of the method than that; neither does this teardown. Together with the adjustment for scroll position 0, it gives
+three versions of the timed code in all.
 
 ## The ghostbyte and the invalid mode $70
 
