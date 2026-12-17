@@ -23,6 +23,12 @@ project's test command, `node --test tools/`, and its build command once it has 
 [ADR-0016](decisions/project-template/0016-releases-are-tagged-and-published-when-their-pull-request-merges.md)
 records.
 
+CI's `build-and-test` job also runs `node tools/check-skills.mjs`: it fails when a skill in `skills/` links a file
+that doesn't exist, when a topic that holds an article has no skill, and when a skill doesn't link each of its
+topic's articles and snippets, as
+[ADR-1009](decisions/1009-the-handbook-is-a-claude-code-plugin-whose-skills-link-its-articles-and-never-copy-them.md)
+records ([#11](https://github.com/NCodeGroup/c64-handbook/issues/11)).
+
 `.github/workflows/c64-references.yml` runs `node tools/check-c64-links.mjs` on every pull request and each Monday:
 it fails when a link into NCode C64's references, which has the shape
 `https://github.com/NCodeGroup/c64/blob/HEAD/docs/references/<page>`, names a page that `NCodeGroup/c64`'s default
