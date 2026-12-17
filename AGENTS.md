@@ -48,4 +48,5 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 
 ## Conventions
 
-- (Add the project's conventions here, and any template rule this project overrides.)
+- A claim in an article's front matter, in a skill's `description` or in a skill's link line says only what the article it points at covers or verifies: check each such claim against the article's text and its "nothing here verifies it" caveats before asking for review. Why: reviews of the first articles and skills found overclaims, such as a description naming topics its article doesn't cover, a technique called verified where the article says nothing verifies it, and a colour named wrongly.
+- An article's `## Sources` section links and credits every source its text draws on. Why: reviews of several articles found a source the text used missing from that list.
