@@ -39,10 +39,11 @@ verified here.
 
 ## Sorting the sprites by Y
 
-A multiplexer sorts its sprites by increasing Y, so its raster interrupts run from top to bottom, and puts the sorted
-ones on the eight in turn: the first eight on sprites 0 to 7, the ninth on sprite 0 again, and so on. A game's
-multiplexer sorts its sprites again each frame as they move, and can sort the next frame's while the current frame's
-are shown. This is Cadaver's, not verified here.
+A multiplexer keeps its sprites in order of Y, the highest on the screen first, so that the interrupts that reuse the
+eight come in order down the screen. It deals the sorted sprites out to the eight in rotation: sorted sprites 0 to 7
+take sprites 0 to 7, sorted sprite 8 takes sprite 0 again, and the rotation goes on. A game moves its sprites, so it
+sorts them again each frame, and it can sort for the next frame while the interrupts still show the current one. This
+is Cadaver's, not verified here.
 
 The snippet's sixteen X and Y positions are in the tables `xpos` and `ypos`, unsorted. Its sprites don't move, so its
 setup sorts them once: it inserts each into `xsorted` and `ysorted`, 16 bytes each of RAM at `$C300` and `$C310`, in
@@ -51,9 +52,10 @@ colour for both its uses, and every X position is 32 to 242.
 
 ## Reusing a sprite once the beam has passed it
 
-The technique is Cadaver's "just after the old sprite": the first eight are written at the top of the frame; then, on
-the line below a sprite's use, its registers are written for its next use. When the Y position is written last, a reuse
-that comes too late or too close doesn't show at all, instead of showing wrong. This is Cadaver's, not verified here.
+The technique is Cadaver's "just after the old sprite". The eight get their first uses from an interrupt at the top of
+the screen. Then, once the beam is on the line below a sprite's last line, the sprite's registers are written for its
+next use. The Y position goes last: a reuse that is late, or too close to the old use, then fails to show, instead of
+showing wrong. This is Cadaver's, not verified here.
 
 In the snippet, the interrupt on line 20, above every sprite, writes the first eight. Then, for each next k, it takes
 the line after the last line of sprite k mod 8's previous use, `ysorted - 8 + k` plus 22. It writes the sprite at once
