@@ -5,11 +5,10 @@ description: Use when writing Commodore 64 code that shows sprites, above all mo
 
 # Sprites
 
-C64 Handbook's articles on sprites: multiplexing more than eight. Read the
-article that fits the task before you write the code, and start from its snippet: each snippet is 64tass source
-that CI assembles and runs on NCode C64, and its article's front matter says which chips, video standards and cycle
-counts it holds for. This skill only points at them; the article is the text to follow, and its Sources section
-says where each fact comes from.
+C64 Handbook's articles on sprites: multiplexing more than eight. Read the article that fits the task before you write
+the code, and start from its snippet: each snippet is 64tass source that CI assembles and runs on NCode C64, and its
+article's front matter says which chips, video standards and cycle counts it holds for. This skill only points at them;
+the article is the text to follow, and its Sources section says where each fact comes from.
 
 Each link below is relative to this skill's folder, `${CLAUDE_SKILL_DIR}`.
 
