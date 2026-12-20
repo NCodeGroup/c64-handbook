@@ -71,6 +71,9 @@
     .gitignore, an adopted project's kept lines included, so a folder the project ignores, such as node_modules/, is
     never staged, also when the updated .gitignore doesn't ignore it. The run then restores .git/info/exclude.
 
+    An update that changes the project also lists the files the template owns in it, one per line in ordinal order,
+    in .template/template-owned.txt and stages that file with the rest, for a project's own check to read.
+
     On the default branch (the branch origin/HEAD names) it refuses to run unless -NoCommit is given, because it
     commits. It enables the template's hooks (core.hooksPath .githooks) unless the clone already has a hooks path,
     hooks in .git/hooks, or uses pre-commit; then it leaves them as they are and warns, naming the command that runs
@@ -471,6 +474,20 @@ function Get-CiCallNote {
     if ((Test-Path -LiteralPath $ci) -and (Get-Content -LiteralPath $ci -Raw) -match '(?m)^\s+workflow_call:') { return }
     ''
     '.github/workflows/ci.yml is missing or has no workflow_call trigger. .github/workflows/tag-release.yml runs it as a reusable workflow before it tags a release, so until it has that trigger, no release is tagged or published. Add workflow_call: to its on: section, as the ci.yml the project template gives a GitHub project does (the template''s ADR-0026, in docs/decisions/project-template/).'
+}
+
+# The merge gate requires a check named build-and-test, the job the template's ci.yml defines (ADR-0064): a ci.yml of
+# the project's own that builds and tests under another name keeps it through every update, which merges the project's
+# edits and renames no job, so the check never reports.
+# tools/adopt/Adoption.psm1 has a deliberate copy of this function for the template's Adopt-Project.ps1. Change both
+# together; tests/Test-UpdateNotes.ps1 runs both copies through the same cases.
+function Get-CiJobNote {
+    $ci = '.github/workflows/ci.yml'
+    if (-not (Test-Path -LiteralPath $ci -PathType Leaf)) { return }
+    $text = Get-Content -LiteralPath $ci -Raw
+    if ($text -match '(?m)^  build-and-test:[ \t]*(#.*)?\r?$' -or $text -match '(?m)^\s+name:[ \t]*[''"]?build-and-test[''"]?[ \t]*(#.*)?\r?$') { return }
+    ''
+    '.github/workflows/ci.yml defines no job named build-and-test, the check the merge gate requires (the template''s ADR-0064, in docs/decisions/project-template/). Where a job of its own builds and tests under another name, such as test, rename it to build-and-test, and require build-and-test in the ruleset before merging that change, since its pull request can''t report the old name; then run tools/Set-RepositoryBaseline.ps1 from a project-template clone, which drops the old name once no workflow names it.'
 }
 
 # A library whose own workflows publish its packages (the nuget_publisher answer), with release: tag+release:
@@ -1485,7 +1502,8 @@ function Get-CSharpFileWithoutHeader {
 # The changelog AGENTS.md's Landing section names (CHANGELOG.md by default) as File, and as Range the version tags
 # merged into HEAD that have no release heading in it: <oldest>..<newest>, the tag alone, or -.
 # .template/Get-PlanState.ps1 prints Range as changelog-backfill.
-# When Get-PreReleaseAnswer says untracked, a tag below 1.0.0 needs no section.
+# When Get-PreReleaseAnswer says untracked, or the changelog's release headings name a stable version and none below it,
+# a tag below 1.0.0 needs no section.
 # This is a deliberate copy of that logic, not shared code: Update-Project.ps1 runs on its own, from an older template's
 # copy, before any workflow script exists to dot-source.
 # Change the release-heading pattern and the merged-tag filter in both places, or the request printed here can disagree
@@ -1502,7 +1520,10 @@ function Get-ChangelogBackfill {
         }
     }
     $listed = @(if (Test-Path -LiteralPath $file -PathType Leaf) { foreach ($line in Get-Content -LiteralPath $file) { if ($line -match '^## \[?v?([0-9]+\.[0-9]+\.[0-9]+)\]?(?: - [0-9]{4}-[0-9]{2}-[0-9]{2})?(?: \[YANKED\])?\s*\z') { [version]$Matches[1] } } })
-    $missing = @(git tag --list --merged HEAD 2>$null | Where-Object { $_ -match '^v?([0-9]+\.[0-9]+\.[0-9]+)\z' -and [version]$Matches[1] -notin $listed -and -not ($untracked -and ([version]$Matches[1]).Major -lt 1) } | Sort-Object { [version]($_ -replace '^v') })
+    # A tag below 1.0.0 needs no section either once the changelog's release headings name a stable version and none
+    # below it, as after the plan that ended the pre-release moved its catalog into that version's section.
+    $stableFirst = @($listed | Where-Object { $_.Major -ge 1 }).Count -and -not @($listed | Where-Object { $_.Major -lt 1 }).Count
+    $missing = @(git tag --list --merged HEAD 2>$null | Where-Object { $_ -match '^v?([0-9]+\.[0-9]+\.[0-9]+)\z' -and [version]$Matches[1] -notin $listed -and -not (($untracked -or $stableFirst) -and ([version]$Matches[1]).Major -lt 1) } | Sort-Object { [version]($_ -replace '^v') })
     # A tag whose release kept its entries in files needs no section until a fold writes it (the template's ADR-0081).
     $missing = @($missing | Where-Object { & git cat-file -e "$($_):changelog.d/README.md" 2>$null; $LASTEXITCODE -ne 0 })
     $range = if ($missing.Count -eq 0) { '-' } elseif ($missing.Count -eq 1) { $missing[0] } else { "$($missing[0])..$($missing[-1])" }
@@ -1594,13 +1615,30 @@ function Get-AssemblyVersionFloor {
     if ($best -gt [version]::new($major, 0, 0, 0)) { [pscustomobject]@{ Tag = $bestTag; AssemblyVersion = $best.ToString(); Major = $major } }
 }
 
+# Whether MSBuild evaluates a project's IsPackable as anything but false, so a project a Directory.Build.props or
+# another imported file turns off is no package; $null when MSBuild can't read it. Get-PublishedPackageVersion and
+# Get-PackageMetadataDrift read it through their Packable parameter, so a fix to how it is read reaches both.
+# tools/adopt/Adoption.psm1 has a deliberate copy of this function for the template's Adopt-Project.ps1. Change both
+# together, or tests\Test-LibraryRelease.ps1 fails.
+function Test-ProjectPackable([string]$Project) {
+    $output = @(& dotnet msbuild $Project -getProperty:IsPackable -nologo 2>&1)
+    if ($LASTEXITCODE) { return $null }
+    (@($output | Where-Object { $_ -isnot [Management.Automation.ErrorRecord] }) -join "`n").Trim() -ne 'false'
+}
+
 function Get-PublishedPackageVersion {
-    param([scriptblock]$Fetch = { param($Uri) Invoke-RestMethod -Uri $Uri -TimeoutSec 20 })
+    param(
+        [scriptblock]$Fetch = { param($Uri) Invoke-RestMethod -Uri $Uri -TimeoutSec 20 },
+        # Whether the project is a package, as Test-ProjectPackable reads it; $null when MSBuild can't read it.
+        [scriptblock]$Packable = { param($Project) Test-ProjectPackable $Project }
+    )
     $root = (Get-Location).ProviderPath
     foreach ($file in Get-ChildItem -LiteralPath . -Filter *.csproj -File -Recurse -ErrorAction SilentlyContinue) {
         if ([IO.Path]::GetRelativePath($root, $file.FullName) -match '(^|[\\/])(bin|obj|node_modules|artifacts|\.git|\.claude)[\\/]' -or $file.Name -like '*.Tests.csproj') { continue }
         $text = Get-Content -LiteralPath $file.FullName -Raw
-        if ($text -match '<IsPackable>\s*false') { continue }
+        $isPackable = & $Packable $file.FullName
+        if ($null -eq $isPackable) { Write-Warning "Couldn't read IsPackable from $([IO.Path]::GetRelativePath($root, $file.FullName)) through MSBuild, so it isn't looked up on nuget.org."; continue }
+        if (-not $isPackable) { continue }
         $id = if ($text -match '<PackageId>\s*([^<\s]+)\s*</PackageId>') { $Matches[1] } else { $file.BaseName }
         try { $response = & $Fetch "https://api.nuget.org/v3-flatcontainer/$($id.ToLowerInvariant())/index.json" } catch { continue }
         $stable = @($response.versions | Where-Object { $_ -and $_ -notmatch '-' } | Sort-Object { [version]$_ })
@@ -1613,6 +1651,8 @@ function Get-PublishedPackageVersion {
 function Get-PackageMetadataDrift {
     param(
         [scriptblock]$Fetch = { param($Uri) Invoke-RestMethod -Uri $Uri -TimeoutSec 20 },
+        # Whether the project is a package, as Test-ProjectPackable reads it; $null when MSBuild can't read it.
+        [scriptblock]$Packable = { param($Project) Test-ProjectPackable $Project },
         [scriptblock]$Evaluate = {
             param($Project)
             try {
@@ -1628,7 +1668,9 @@ function Get-PackageMetadataDrift {
     foreach ($file in Get-ChildItem -LiteralPath . -Filter *.csproj -File -Recurse -ErrorAction SilentlyContinue) {
         if ([IO.Path]::GetRelativePath($root, $file.FullName) -match '(^|[\\/])(bin|obj|node_modules|artifacts|\.git|\.claude)[\\/]' -or $file.Name -like '*.Tests.csproj') { continue }
         $text = Get-Content -LiteralPath $file.FullName -Raw
-        if ($text -match '<IsPackable>\s*false') { continue }
+        $isPackable = & $Packable $file.FullName
+        if ($null -eq $isPackable) { Write-Warning "Couldn't read IsPackable from $([IO.Path]::GetRelativePath($root, $file.FullName)) through MSBuild, so its metadata isn't compared with nuget.org's."; continue }
+        if (-not $isPackable) { continue }
         $id = if ($text -match '<PackageId>\s*([^<\s]+)\s*</PackageId>') { $Matches[1] } else { $file.BaseName }
         $lower = $id.ToLowerInvariant()
         try {
@@ -1970,6 +2012,7 @@ try {
     $projectOwned = @($skipFrom | ForEach-Object { $_.TrimStart('/') })
     $skipTo = @(Get-TemplateList $TemplateClone $to '_skip_if_exists')
     $merged = @(Get-TemplateList $TemplateClone $from '_merged_files')
+    $mergedTo = @(Get-TemplateList $TemplateClone $to '_merged_files')
     # Files the project owns (its project_owned_files answer), merged or template-owned: updates leave them alone and
     # show the template's change, as for project-owned files.
     # -Data wins, because this update records it, and a single file becomes the list the answer must be.
@@ -2301,7 +2344,6 @@ try {
     # copy of it, such as a build/dod.ps1 the template now adds: the project_owned_files answer keeps that copy.
     $ownedConflicts = @()
     if ($conflicts) {
-        $mergedTo = @(Get-TemplateList $TemplateClone $to '_merged_files')
         $ownedConflicts = @($conflicts | Where-Object { $_ -in $ownable -and $_ -notin $mergedTo -and -not (Test-CopierPattern $_ $skipTo) })
     }
     $ownedCommand = "  .\.template\Update-Project.ps1 -Data @{ project_owned_files = $((@($ownedFiles) + $rewritten + $ownedConflicts | Select-Object -Unique | ForEach-Object { "'$_'" }) -join ', ') }"
@@ -2368,6 +2410,7 @@ try {
     Get-ReleaseWorkflowNote
     Get-ReleaseFollowerNote
     Get-CiCallNote
+    Get-CiJobNote
     Get-CiPermissionNote
     Get-CalledWorkflowPermissionNote
     Get-ReleaseLineDocNote
@@ -2448,6 +2491,14 @@ try {
         "Version tags without a section in $($backfill.File): $($backfill.Range). To give the changelog the project's full release history, in the repository, run:"
         "  /plan-migration Backfill $($backfill.File) from the releases $($backfill.Range)"
     }
+    # The files the template owns in this project, which a project's own check reads rather than keep a list of its own
+    # that drifts: each file template $to renders that the project has, but the files it skips or merges and those the
+    # project owns, one per line in ordinal order.
+    [string[]]$templateOwned = @(Get-RenderedFile $TemplateClone $to | Where-Object { -not $_.Contains('{') -and $_ -notin $mergedTo -and $_ -notin $ownedFiles -and -not (Test-CopierPattern $_ $skipTo) -and (Test-Path -LiteralPath $_ -PathType Leaf) } | Select-Object -Unique)
+    [Array]::Sort($templateOwned, [StringComparer]::Ordinal)
+    [IO.File]::WriteAllText((Join-Path (Get-Location).ProviderPath '.template/template-owned.txt'), ((@($templateOwned) + '') -join "`n"), [Text.UTF8Encoding]::new($false))
+    git add -- .template/template-owned.txt
+    if ($LASTEXITCODE) { throw 'Staging .template/template-owned.txt failed.' }
     $message = "Update from project-template $to"
     if ($conflicts) {
         ''
