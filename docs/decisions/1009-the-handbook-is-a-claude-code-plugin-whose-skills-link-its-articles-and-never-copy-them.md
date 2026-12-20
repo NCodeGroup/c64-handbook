@@ -76,7 +76,7 @@ the handbook's articles and snippets and copies none of them.
 - [Claude Code: Create a marketplace](https://code.claude.com/docs/en/plugins/create-marketplace)
 - [Claude Code: Plugin loading reference](https://code.claude.com/docs/en/plugins/loading)
 - [Claude Code: Skills](https://code.claude.com/docs/en/skills)
-- [ADR-1000](1000-the-handbook-is-written-for-programmers-who-know-6502-assembly.md)
-- [ADR-1001](1001-the-handbook-is-laid-out-by-topic-each-article-beside-its-snippets-and-tests.md)
-- [ADR-1007](1007-each-story-adds-one-article-with-its-snippets-and-tests.md)
-- [ADR-1008](1008-snippets-are-verified-on-ncode-c64-against-a-frame-or-a-cycle-count.md)
+- [ADR-1000](1000-the-handbook-is-written-for-programmers-who-know-6502-assembly.md): The handbook is written for programmers who know 6502 assembly
+- [ADR-1001](1001-the-handbook-is-laid-out-by-topic-each-article-beside-its-snippets-and-tests.md): The handbook is laid out by topic, each article beside its snippets and tests
+- [ADR-1007](1007-each-story-adds-one-article-with-its-snippets-and-tests.md): Each story adds one article with its snippets and tests
+- [ADR-1008](1008-snippets-are-verified-on-ncode-c64-against-a-frame-or-a-cycle-count.md): Snippets are verified on NCode C64 against a frame or a cycle count

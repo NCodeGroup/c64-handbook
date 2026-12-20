@@ -1,6 +1,6 @@
 # 0049. An issue that waits on other work is filed blocked by that work's issue
 
-- **Status:** Accepted (amended by 0050, 0070)
+- **Status:** Accepted (amended by 0050, 0070, 0914)
 - **Date:** 2026-11-28
 - **Amends:** 0042
 
@@ -61,7 +61,7 @@ every issue the organization's forms file has one.
 
 ## References
 
-- [ADR-0042](0042-work-is-planned-as-epics-stories-and-plan-steps-on-a-kanban-flow.md)
+- [ADR-0042](0042-work-is-planned-as-epics-stories-and-plan-steps-on-a-kanban-flow.md): Work is planned as epics, stories and plan steps, on a Kanban flow
 - The template's `workflow/templates/_dependent-issues.md`, `_issue-links.md` and `_queue-blockers.md`
 - [NCodeGroup/project-template#558](https://github.com/NCodeGroup/project-template/issues/558) and
   [NCodeGroup/brand#43](https://github.com/NCodeGroup/brand/issues/43)

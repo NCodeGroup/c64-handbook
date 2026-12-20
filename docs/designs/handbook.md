@@ -169,8 +169,8 @@ this public design links no epic, as
   [ADR-1005](../decisions/1005-ncodes-c64-repositories-are-named-c64-thing.md),
   [ADR-1006](../decisions/1006-the-handbook-links-ncode-c64s-references-and-never-copies-them.md) and
   [ADR-1007](../decisions/1007-each-story-adds-one-article-with-its-snippets-and-tests.md).
-- [ADR-0042](../decisions/project-template/0042-work-is-planned-as-epics-stories-and-plan-steps-on-a-kanban-flow.md)
-  and [ADR-0057](../decisions/project-template/0057-planning-is-private-and-execution-is-public.md).
+- [ADR-0042](../decisions/project-template/0042-work-is-planned-as-epics-stories-and-plan-steps-on-a-kanban-flow.md): Work is planned as epics, stories and plan steps, on a Kanban flow.
+- [ADR-0057](../decisions/project-template/0057-planning-is-private-and-execution-is-public.md): Planning is private and execution is public.
 - [NCodeGroup/c64](https://github.com/NCodeGroup/c64) and [NCodeGroup/c64-roms](https://github.com/NCodeGroup/c64-roms).
 - [The 64tass reference manual](https://tass64.sourceforge.net/).
 - [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

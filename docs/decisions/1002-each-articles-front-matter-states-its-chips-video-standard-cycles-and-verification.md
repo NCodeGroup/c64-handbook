@@ -73,4 +73,4 @@ verified: [ncode-c64]
 - [#3](https://github.com/NCodeGroup/c64-handbook/issues/3), the story that records the handbook's design
 - [#4](https://github.com/NCodeGroup/c64-handbook/issues/4), the verify tool
 - [#6](https://github.com/NCodeGroup/c64-handbook/issues/6), the first article
-- [ADR-1001](1001-the-handbook-is-laid-out-by-topic-each-article-beside-its-snippets-and-tests.md)
+- [ADR-1001](1001-the-handbook-is-laid-out-by-topic-each-article-beside-its-snippets-and-tests.md): The handbook is laid out by topic, each article beside its snippets and tests

@@ -72,4 +72,4 @@ The handbook has eleven folders at the repository's root, one per topic:
 - [#4](https://github.com/NCodeGroup/c64-handbook/issues/4), the verify tool
 - [#5](https://github.com/NCodeGroup/c64-handbook/issues/5), the catalogue of sources
 - [#11](https://github.com/NCodeGroup/c64-handbook/issues/11), the handbook packaged as skills
-- [ADR-1000](1000-the-handbook-is-written-for-programmers-who-know-6502-assembly.md)
+- [ADR-1000](1000-the-handbook-is-written-for-programmers-who-know-6502-assembly.md): The handbook is written for programmers who know 6502 assembly

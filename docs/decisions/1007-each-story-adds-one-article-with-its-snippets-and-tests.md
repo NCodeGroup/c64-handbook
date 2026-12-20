@@ -63,8 +63,8 @@ stories are planned the same way. Only an example plan is kept there; every plan
 - [#5](https://github.com/NCodeGroup/c64-handbook/issues/5)
 - [#6](https://github.com/NCodeGroup/c64-handbook/issues/6)
 - [#11](https://github.com/NCodeGroup/c64-handbook/issues/11)
-- [ADR-0003](project-template/0003-agent-work-is-planned-on-a-frontier-model-and-executed-on-a-cheaper-one.md)
-- [ADR-0042](project-template/0042-work-is-planned-as-epics-stories-and-plan-steps-on-a-kanban-flow.md)
-- [ADR-1001](1001-the-handbook-is-laid-out-by-topic-each-article-beside-its-snippets-and-tests.md)
-- [ADR-1002](1002-each-articles-front-matter-states-its-chips-video-standard-cycles-and-verification.md)
-- [ADR-1004](1004-the-handbooks-text-and-code-are-written-for-it.md)
+- [ADR-0003](project-template/0003-agent-work-is-planned-on-a-frontier-model-and-executed-on-a-cheaper-one.md): Agent work is planned on a frontier model and executed step by step on a cheaper one
+- [ADR-0042](project-template/0042-work-is-planned-as-epics-stories-and-plan-steps-on-a-kanban-flow.md): Work is planned as epics, stories and plan steps, on a Kanban flow
+- [ADR-1001](1001-the-handbook-is-laid-out-by-topic-each-article-beside-its-snippets-and-tests.md): The handbook is laid out by topic, each article beside its snippets and tests
+- [ADR-1002](1002-each-articles-front-matter-states-its-chips-video-standard-cycles-and-verification.md): Each article's front matter states its chips, video standard, cycles and verification
+- [ADR-1004](1004-the-handbooks-text-and-code-are-written-for-it.md): The handbook's text and code are written for it

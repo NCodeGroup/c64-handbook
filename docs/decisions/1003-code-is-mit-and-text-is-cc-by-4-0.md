@@ -74,4 +74,4 @@ A reader who reuses the text credits it as:
 - [the licence's deed](https://creativecommons.org/licenses/by/4.0/)
 - [the legal code](https://creativecommons.org/licenses/by/4.0/legalcode.en)
 - [the Creative Commons FAQ](https://creativecommons.org/faq/)
-- [ADR-1001](1001-the-handbook-is-laid-out-by-topic-each-article-beside-its-snippets-and-tests.md)
+- [ADR-1001](1001-the-handbook-is-laid-out-by-topic-each-article-beside-its-snippets-and-tests.md): The handbook is laid out by topic, each article beside its snippets and tests
