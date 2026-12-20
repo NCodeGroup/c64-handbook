@@ -49,5 +49,5 @@ A gap the handbook finds in such a page is filed as an issue in `NCodeGroup/c64`
 - [#3](https://github.com/NCodeGroup/c64-handbook/issues/3), the story that records the handbook's design
 - [The folder](https://github.com/NCodeGroup/c64/tree/HEAD/docs/references)
 - [NCodeGroup/c64](https://github.com/NCodeGroup/c64)
-- [ADR-1003](1003-code-is-mit-and-text-is-cc-by-4-0.md)
-- [ADR-1004](1004-the-handbooks-text-and-code-are-written-for-it.md)
+- [ADR-1003](1003-code-is-mit-and-text-is-cc-by-4-0.md): Code is MIT and text is CC BY 4.0
+- [ADR-1004](1004-the-handbooks-text-and-code-are-written-for-it.md): The handbook's text and code are written for it

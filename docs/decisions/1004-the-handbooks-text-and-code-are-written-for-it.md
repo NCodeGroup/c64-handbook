@@ -67,4 +67,4 @@ Every text and every line of code in the handbook is written for it.
 - [Rodents in the Attic](https://www.linusakesson.net/scene/rodents-in-the-attic/index.php)
 - [NCodeGroup/c64-roms](https://github.com/NCodeGroup/c64-roms)
 - [17 U.S.C. § 102(b)](https://www.law.cornell.edu/uscode/text/17/102)
-- [ADR-1003](1003-code-is-mit-and-text-is-cc-by-4-0.md)
+- [ADR-1003](1003-code-is-mit-and-text-is-cc-by-4-0.md): Code is MIT and text is CC BY 4.0

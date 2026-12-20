@@ -54,7 +54,7 @@ An article links a program in another repository and copies none of its code.
 
 - [#3](https://github.com/NCodeGroup/c64-handbook/issues/3), the story that records the handbook's design
 - [#4](https://github.com/NCodeGroup/c64-handbook/issues/4), the story that adds the verify tool
-- [ADR-1003](1003-code-is-mit-and-text-is-cc-by-4-0.md)
+- [ADR-1003](1003-code-is-mit-and-text-is-cc-by-4-0.md): Code is MIT and text is CC BY 4.0
 - [NCodeGroup/c64](https://github.com/NCodeGroup/c64)
 - [NCodeGroup/c64-roms](https://github.com/NCodeGroup/c64-roms)
 - [NCodeGroup/c64-tank-wars](https://github.com/NCodeGroup/c64-tank-wars)

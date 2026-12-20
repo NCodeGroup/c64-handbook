@@ -79,8 +79,8 @@ the run with the snippet's test.
 ## References
 
 - [#4](https://github.com/NCodeGroup/c64-handbook/issues/4), the verify tool
-- [ADR-0008](project-template/0008-external-inputs-are-pinned-and-kept-current.md)
-- [ADR-1001](1001-the-handbook-is-laid-out-by-topic-each-article-beside-its-snippets-and-tests.md)
-- [ADR-1002](1002-each-articles-front-matter-states-its-chips-video-standard-cycles-and-verification.md)
-- [ADR-1003](1003-code-is-mit-and-text-is-cc-by-4-0.md)
+- [ADR-0008](project-template/0008-external-inputs-are-pinned-and-kept-current.md): External inputs are pinned exactly and kept current
+- [ADR-1001](1001-the-handbook-is-laid-out-by-topic-each-article-beside-its-snippets-and-tests.md): The handbook is laid out by topic, each article beside its snippets and tests
+- [ADR-1002](1002-each-articles-front-matter-states-its-chips-video-standard-cycles-and-verification.md): Each article's front matter states its chips, video standard, cycles and verification
+- [ADR-1003](1003-code-is-mit-and-text-is-cc-by-4-0.md): Code is MIT and text is CC BY 4.0
 - [NCodeGroup/c64](https://github.com/NCodeGroup/c64) and [64tass](https://tass64.sourceforge.net/)
